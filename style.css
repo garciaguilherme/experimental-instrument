@@ -66,7 +66,7 @@
     max-width: 100%;
     width: 100%;
     margin: 0 auto; /* removido o espaçamento vertical */
-    background-color: #ffffff;
+    background-color: transparent;
     border-radius: 4px;
     padding: 0.9em 2em 2em 2em; /* padding vertical reduzido */
 
@@ -236,7 +236,7 @@ hr {
 
 
 body {
-  background-color: #f8fafc;
+  background-color: #eef2f6;
   color: #334155;
   font-family: "Inter", sans-serif;
 }
@@ -246,13 +246,13 @@ body {
 }
 
 .conteudo {
-  background: #ffffff;
+  background: #f8fafc;
   max-width: 800px;
   margin: 0 auto;
   padding: 40px 50px;
   border-radius: 12px;
   box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05), 0 2px 4px -2px rgba(0, 0, 0, 0.05);
-  border: 1px solid #e2e8f0;
+  border: 1px solid #cbd5e1;
   text-align: left;
 }
 
@@ -261,8 +261,8 @@ h1, h2, h3 {
 }
 
 .pergunta-card {
-  background: #f8fafc;
-  border: 1px solid #e2e8f0;
+  background: #f1f5f9;
+  border: 1px solid #cbd5e1;
   border-radius: 8px;
   padding: 24px;
   margin-bottom: 24px;
@@ -284,7 +284,7 @@ h1, h2, h3 {
 .radio-label {
   display: block;
   padding: 8px 12px;
-  background: #ffffff;
+  background: #fafbfd;
   border: 1px solid #cbd5e1;
   border-radius: 6px;
   margin-bottom: 8px;
@@ -436,8 +436,8 @@ h1, h2, h3 {
    ========================================== */
 .grafico-minivlat-container {
   width: 100%;
-  background: #ffffff;
-  border: 1px solid #e2e8f0;
+  background: #fcfdfe;
+  border: 1px solid #cbd5e1;
   border-radius: 8px;
   padding: 18px;
   display: flex;
@@ -459,8 +459,8 @@ h1, h2, h3 {
 
 .grafico-experimento-container {
   width: 100%;
-  background: #ffffff;
-  border: 1px solid #e2e8f0;
+  background: #fcfdfe;
+  border: 1px solid #cbd5e1;
   border-radius: 8px;
   padding: 12px 6px;
   display: flex;
