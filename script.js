@@ -8,6 +8,39 @@
 // ================================
 const NUM_GRAFICOS = 8;
 const SHEETDB_URL = 'https://sheetdb.io/api/v1/0hz7t51f4ukq9';
+// Chave pública RSA-OAEP (SPKI Base64) usada apenas para criptografar o e-mail opcional
+const EMAIL_PUBLIC_KEY_SPKI = 'MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAvM44spu7jVuwOUve6cbXyn3tRGxmvyB/Z/i/pcYuTYNJELHyi1ITiBDkZwgmVBjrgLRr/hD4lu5wIVwEQSJj6Pj7Fn2K7PpmQd2S2hdRbkZjcvpzcJlMzONSw+83tL5tbZxpr0oMNY+ss6lyXIFXWWP9fsqu5/E14wsEpbtpp6ryEsCPLxr4uPsts+sTCe9pRsGOz+0WrZFdwNeqOKIzuLlbZlVOjmavo/8ssDiuNUIcxh47AxbocBXtPW+VqkXpVtcpDh30bJX26m0pH1IeDPZGmscNgZXI8zDPaR+eH3prwLGky1KPFw74rkySpwtdUfTwt0SNEEaJpqpLZxSpxwIDAQAB';
+
+async function criptografarEmail(email) {
+  const limpo = (email || "").trim();
+  if (!limpo) return "";
+
+  const subtle = (typeof window !== "undefined" && window.crypto && window.crypto.subtle)
+    || (typeof crypto !== "undefined" && crypto.subtle);
+
+  if (!subtle) {
+    throw new Error("Web Crypto API indisponível neste contexto (requer HTTPS ou localhost).");
+  }
+
+  const bin = atob(EMAIL_PUBLIC_KEY_SPKI);
+  const der = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) der[i] = bin.charCodeAt(i);
+
+  const publicKey = await subtle.importKey(
+    "spki",
+    der.buffer,
+    { name: "RSA-OAEP", hash: "SHA-256" },
+    false,
+    ["encrypt"]
+  );
+
+  const bytes = new TextEncoder().encode(limpo);
+  const encrypted = await subtle.encrypt({ name: "RSA-OAEP" }, publicKey, bytes);
+  const encBytes = new Uint8Array(encrypted);
+  let binStr = "";
+  for (let i = 0; i < encBytes.length; i++) binStr += String.fromCharCode(encBytes[i]);
+  return "ENC:v1:" + btoa(binStr);
+}
 
 // Gabaritos para cálculo de acurácia
 const GABARITO_NUMERACIA = {
@@ -881,13 +914,27 @@ window.addEventListener('DOMContentLoaded', () => {
 
   // FINALIZAR EXPERIMENTO
   const btnFinalOk = document.getElementById('btn-final-ok');
-  btnFinalOk.addEventListener('click', () => {
+  btnFinalOk.addEventListener('click', async () => {
     btnFinalOk.disabled = true;
-    btnFinalOk.textContent = "Enviado";
+    btnFinalOk.textContent = "Enviando...";
     const emailElem = document.getElementById('email-input');
-    respostas.emailFinal = emailElem ? emailElem.value.trim() : "";
+    const emailRaw = emailElem ? emailElem.value.trim() : "";
+
+    if (emailRaw) {
+      try {
+        respostas.emailFinal = await criptografarEmail(emailRaw);
+      } catch (err) {
+        console.error('Erro ao criptografar e-mail:', err);
+        alert("Não foi possível criptografar o e-mail neste navegador. O restante das respostas foi salvo sem o e-mail.");
+        respostas.emailFinal = "";
+      }
+    } else {
+      respostas.emailFinal = "";
+    }
+
     salvarLocalStorage();
     finalizarExperimento();
+    btnFinalOk.textContent = "Enviado";
     alert("Experimento concluído e dados salvos com sucesso! Muito obrigado pela sua contribuição.");
   });
 

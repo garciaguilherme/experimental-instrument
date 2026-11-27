@@ -16,7 +16,9 @@ respostas/
 data/
 exports/
 
-# Variáveis de ambiente e arquivos de sistema
+# Chaves privadas e variáveis de ambiente
+*.pem
+*.key
 .env
 .env.*
 .DS_Store
