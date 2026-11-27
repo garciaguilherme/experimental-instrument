@@ -10,9 +10,16 @@ Instrumento web da pesquisa de mestrado de **Guilherme da Costa Garcia** (ESDI/U
 4. **Experimento Principal**: 8 gráficos em ordem aleatória, sendo **4 com ícones** e **4 sem ícones** por participante. Para cada gráfico:
    - Tela de **Compreensão** (gráfico visível).
    - Tela de **Memória + Engajamento** (gráfico oculto, 1 questão de recordação e 3 itens Likert de 1 a 5).
-5. **Finalização**: envio automático para o SheetDB ao concluir os gráficos, campo opcional de e-mail e download de backup `.json`.
+5. **Finalização**: envio automático para o SheetDB ao concluir os gráficos, campo opcional de e-mail (criptografado no navegador via RSA-OAEP antes do envio) e download de backup `.json`.
 
-> Use `?debug=1` na URL para exibir o menu de navegação de testes.
+## Privacidade e E-mail Opcional
+
+- O e-mail informado na tela final é criptografado no navegador com chave pública **RSA-OAEP (SHA-256)** antes de ser gravado no SheetDB ou no JSON.
+- A chave privada permanece apenas localmente fora do Git (ignorada pelo `.gitignore`).
+- Para descriptografar os e-mails localmente:
+  ```bash
+  node scripts/descriptografar_emails.js
+  ```
 
 ## Checagem dos Cálculos
 
@@ -26,13 +33,14 @@ node tests/calculos.test.js
 id_participante	instituicao	data_hora	tempo_segundos	acertos_numeracia	acertos_vlat	comp_icones	comp_sem_icones	mem_icones	mem_sem_icones	engajamento_icones	engajamento_sem_icones	email	json_completo
 ```
 
-Arquivos individuais de resposta (`experimento_*.json`, `.csv`, `.xlsx`) são ignorados pelo `.gitignore`.
+Arquivos individuais de resposta (`experimento_*.json`, `.csv`, `.xlsx`) e chaves privadas (`*.pem`, `*.key`, `dados/`) são ignorados pelo `.gitignore`.
 
 ## Estrutura
 
 ```text
 ├── assets/          # Gráficos do Mini-VLAT (SVG), experimento (PNG) e logos
 ├── prints/          # Capturas das telas
+├── scripts/         # Utilitário local para descriptografar e-mails
 ├── tests/           # Checagem automatizada (calculos.test.js)
 ├── index.html       # Instrumento experimental
 ├── script.js        # Lógica, gabaritos e envio ao SheetDB
