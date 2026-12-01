@@ -89,7 +89,7 @@ const DADOS_GRAFICOS = [
     imgControle: "assets/experimento/1.png",
     imgExperimental: "assets/experimento/2.png",
     compreensao: {
-      pergunta: "Quais regiões tem uso de bicicleta menor que o Nordeste?",
+      pergunta: "Quais regiões têm uso de bicicleta menor que o Nordeste?",
       opcoes: [
         { valor: "a", texto: "Sudeste" },
         { valor: "b", texto: "Sudeste, Sul e Centro-Oeste" },
@@ -113,7 +113,7 @@ const DADOS_GRAFICOS = [
     imgControle: "assets/experimento/3.png",
     imgExperimental: "assets/experimento/4.png",
     compreensao: {
-      pergunta: "Quais regiões tem uso de automóveis maior que o Sudeste?",
+      pergunta: "Quais regiões têm uso de automóveis maior que o Sudeste?",
       opcoes: [
         { valor: "a", texto: "Norte" },
         { valor: "b", texto: "Sul" },
@@ -137,7 +137,7 @@ const DADOS_GRAFICOS = [
     imgControle: "assets/experimento/5.png",
     imgExperimental: "assets/experimento/6.png",
     compreensao: {
-      pergunta: "Quais regiões tem aproximadamente a mesma arborização que a região Norte?",
+      pergunta: "Quais regiões têm aproximadamente a mesma arborização que a região Norte?",
       opcoes: [
         { valor: "a", texto: "Nordeste" },
         { valor: "b", texto: "Nordeste e Sudeste" },
@@ -161,7 +161,7 @@ const DADOS_GRAFICOS = [
     imgControle: "assets/experimento/7.png",
     imgExperimental: "assets/experimento/8.png",
     compreensao: {
-      pergunta: "Que regiões tem conexão à rede de água próxima de 80%?",
+      pergunta: "Que regiões têm conexão à rede de água próxima de 80%?",
       opcoes: [
         { valor: "a", texto: "Sudeste" },
         { valor: "b", texto: "Sul e Centro-Oeste" },
@@ -185,7 +185,7 @@ const DADOS_GRAFICOS = [
     imgControle: "assets/experimento/9.png",
     imgExperimental: "assets/experimento/10.png",
     compreensao: {
-      pergunta: "Quais regiões tem a população maior que 20 milhões?",
+      pergunta: "Quais regiões têm a população maior que 20 milhões?",
       opcoes: [
         { valor: "a", texto: "Sudeste" },
         { valor: "b", texto: "Nordeste, sudeste e sul" },
@@ -194,7 +194,7 @@ const DADOS_GRAFICOS = [
       correta: "b"
     },
     memoria: {
-      pergunta: "Que regiões tem menos população?",
+      pergunta: "Que regiões têm menos população?",
       opcoes: [
         { valor: "a", texto: "Norte e Centro-oeste" },
         { valor: "b", texto: "Norte" },
@@ -233,7 +233,7 @@ const DADOS_GRAFICOS = [
     imgControle: "assets/experimento/13.png",
     imgExperimental: "assets/experimento/14.png",
     compreensao: {
-      pergunta: "Quais regiões tem população urbana maior que 80%?",
+      pergunta: "Quais regiões têm população urbana maior que 80%?",
       opcoes: [
         { valor: "a", texto: "Sudeste" },
         { valor: "b", texto: "Centro-Oeste e Sudeste" },
@@ -257,7 +257,7 @@ const DADOS_GRAFICOS = [
     imgControle: "assets/experimento/15.png",
     imgExperimental: "assets/experimento/16.png",
     compreensao: {
-      pergunta: "Que regiões tem população de 70 anos ou mais menor que 6%?",
+      pergunta: "Que regiões têm população de 70 anos ou mais menor que 6%?",
       opcoes: [
         { valor: "a", texto: "Norte" },
         { valor: "b", texto: "Norte e Centro-oeste" },
@@ -935,7 +935,11 @@ window.addEventListener('DOMContentLoaded', () => {
     salvarLocalStorage();
     finalizarExperimento();
     btnFinalOk.textContent = "Enviado";
-    alert("Experimento concluído e dados salvos com sucesso! Muito obrigado pela sua contribuição.");
+    const toast = document.getElementById('toast-concluido');
+    if (toast) {
+      toast.hidden = false;
+      requestAnimationFrame(() => toast.classList.add('visivel'));
+    }
   });
 
   // DEBUG DROPDOWN
