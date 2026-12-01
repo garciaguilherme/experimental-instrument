@@ -55,9 +55,9 @@ const GABARITO_VLAT = {
   vlat2: "Grã-Bretanha",
   vlat3: "30 – 40 km",
   vlat4: "Verdadeiro",
-  vlat5: "25,3%",
+  vlat5: "17,6%",
   vlat6: "Xangai",
-  vlat7: "$7,5",
+  vlat7: "$6,1",
   vlat8: "$50,54",
   vlat9: "40,51 Mbps",
   vlat10: "$0,80",
@@ -289,9 +289,12 @@ let respostas = {
   numeracia: {},
   vlat: {},
   graficos: {},
+  tempos: {},
   emailFinal: ""
 };
 let tempoInicio = Date.now();
+let tempoInicioTela = Date.now();
+let tempoTotalFinal = null;
 let dadosEnviadosSheetDB = false;
 
 // ================================
@@ -505,6 +508,7 @@ function mostrarTela(idTela) {
   if (tela) {
     tela.classList.add('ativo');
   }
+  tempoInicioTela = Date.now();
   window.scrollTo(0, 0);
 
   // Atualizar barra de progresso
@@ -521,7 +525,12 @@ function salvarLocalStorage() {
 }
 
 function obterTempoTotal() {
+  if (tempoTotalFinal !== null) return tempoTotalFinal;
   return Math.round((Date.now() - tempoInicio) / 1000);
+}
+
+function obterTempoTela() {
+  return Number(((Date.now() - tempoInicioTela) / 1000).toFixed(2));
 }
 
 function getRadioValue(name) {
@@ -571,6 +580,10 @@ function calcularEstatisticas() {
   let memSemIconesAcertos = 0;
   let likertIcones = [];
   let likertSemIcones = [];
+  let tempoCompIcones = [];
+  let tempoCompSemIcones = [];
+  let tempoMemIcones = [];
+  let tempoMemSemIcones = [];
 
   alocacaoGraficos.forEach((item, idx) => {
     const num = idx + 1;
@@ -586,17 +599,29 @@ function calcularEstatisticas() {
       (parseInt(respGrafico.e3) || 0)
     ) / 3;
 
+    const tComp = typeof respGrafico.tempo_comp_seg === 'number' && Number.isFinite(respGrafico.tempo_comp_seg)
+      ? respGrafico.tempo_comp_seg
+      : null;
+    const tMem = typeof respGrafico.tempo_mem_seg === 'number' && Number.isFinite(respGrafico.tempo_mem_seg)
+      ? respGrafico.tempo_mem_seg
+      : null;
+
     if (item.condicao === "com_icones") {
       if (compCorreta) compIconesAcertos++;
       if (memCorreta) memIconesAcertos++;
       likertIcones.push(mediaLikert);
+      if (tComp !== null) tempoCompIcones.push(tComp);
+      if (tMem !== null) tempoMemIcones.push(tMem);
     } else {
       if (compCorreta) compSemIconesAcertos++;
       if (memCorreta) memSemIconesAcertos++;
       likertSemIcones.push(mediaLikert);
+      if (tComp !== null) tempoCompSemIcones.push(tComp);
+      if (tMem !== null) tempoMemSemIcones.push(tMem);
     }
   });
 
+  const mediaArr = arr => arr.length ? Number((arr.reduce((a, b) => a + b, 0) / arr.length).toFixed(2)) : null;
   const mediaLikertIcones = likertIcones.length ? (likertIcones.reduce((a, b) => a + b, 0) / likertIcones.length) : 0;
   const mediaLikertSemIcones = likertSemIcones.length ? (likertSemIcones.reduce((a, b) => a + b, 0) / likertSemIcones.length) : 0;
 
@@ -609,7 +634,11 @@ function calcularEstatisticas() {
     mem_com_icones_acertos: memIconesAcertos, // de 4
     mem_sem_icones_acertos: memSemIconesAcertos, // de 4
     engajamento_medio_com_icones: Number(mediaLikertIcones.toFixed(2)),
-    engajamento_medio_sem_icones: Number(mediaLikertSemIcones.toFixed(2))
+    engajamento_medio_sem_icones: Number(mediaLikertSemIcones.toFixed(2)),
+    tempo_comp_medio_com_icones: mediaArr(tempoCompIcones),
+    tempo_comp_medio_sem_icones: mediaArr(tempoCompSemIcones),
+    tempo_mem_medio_com_icones: mediaArr(tempoMemIcones),
+    tempo_mem_medio_sem_icones: mediaArr(tempoMemSemIcones)
   };
 }
 
@@ -645,6 +674,10 @@ function montarExportacao() {
     mem_sem_icones: estatisticas.mem_sem_icones_acertos,
     engajamento_icones: estatisticas.engajamento_medio_com_icones,
     engajamento_sem_icones: estatisticas.engajamento_medio_sem_icones,
+    tempo_comp_icones: estatisticas.tempo_comp_medio_com_icones !== null ? estatisticas.tempo_comp_medio_com_icones : "",
+    tempo_comp_sem_icones: estatisticas.tempo_comp_medio_sem_icones !== null ? estatisticas.tempo_comp_medio_sem_icones : "",
+    tempo_mem_icones: estatisticas.tempo_mem_medio_com_icones !== null ? estatisticas.tempo_mem_medio_com_icones : "",
+    tempo_mem_sem_icones: estatisticas.tempo_mem_medio_sem_icones !== null ? estatisticas.tempo_mem_medio_sem_icones : "",
     email: respostas.emailFinal || "",
     json_completo: JSON.stringify(dataExport)
   };
@@ -670,6 +703,8 @@ function montarExportacao() {
     dadosPlanilha[`t${tid}_e1`] = Number.isFinite(e1) ? e1 : "";
     dadosPlanilha[`t${tid}_e2`] = Number.isFinite(e2) ? e2 : "";
     dadosPlanilha[`t${tid}_e3`] = Number.isFinite(e3) ? e3 : "";
+    dadosPlanilha[`t${tid}_tempo_comp`] = typeof respGrafico.tempo_comp_seg === 'number' ? respGrafico.tempo_comp_seg : "";
+    dadosPlanilha[`t${tid}_tempo_mem`] = typeof respGrafico.tempo_mem_seg === 'number' ? respGrafico.tempo_mem_seg : "";
   });
 
   return { dataExport, dadosPlanilha };
@@ -678,6 +713,9 @@ function montarExportacao() {
 function enviarParaSheetDB() {
   if (dadosEnviadosSheetDB) return;
   dadosEnviadosSheetDB = true;
+  if (tempoTotalFinal === null) {
+    tempoTotalFinal = Math.round((Date.now() - tempoInicio) / 1000);
+  }
 
   const { dadosPlanilha } = montarExportacao();
 
@@ -741,6 +779,7 @@ function conectarBotoesGraficos() {
       respostas.graficos[`g${id}`].compreensao = comp;
       respostas.graficos[`g${id}`].condicao = alocacaoGraficos[id - 1].condicao;
       respostas.graficos[`g${id}`].tema = alocacaoGraficos[id - 1].tema;
+      respostas.graficos[`g${id}`].tempo_comp_seg = obterTempoTela();
       salvarLocalStorage();
 
       mostrarTela(`tela-memoria${id}`);
@@ -769,6 +808,7 @@ function conectarBotoesGraficos() {
       respostas.graficos[`g${id}`].e1 = e1;
       respostas.graficos[`g${id}`].e2 = e2;
       respostas.graficos[`g${id}`].e3 = e3;
+      respostas.graficos[`g${id}`].tempo_mem_seg = obterTempoTela();
       salvarLocalStorage();
 
       if (id < NUM_GRAFICOS) {
@@ -835,9 +875,10 @@ window.addEventListener('DOMContentLoaded', () => {
 
     // Inicia contagem do tempo efetivo do experimento
     tempoInicio = Date.now();
+    tempoTotalFinal = null;
 
-    // Gera ID anônimo no formato ENCE001 ou ESDI001 com numeração aleatória
-    const numAleatorio = Math.floor(100 + Math.random() * 900);
+    // Gera ID anônimo de 5 dígitos no formato ENCE10000 ou ESDI10000 (90.000 combinações por instituição)
+    const numAleatorio = Math.floor(10000 + Math.random() * 90000);
     participanteId = `${instituicao}${numAleatorio}`;
 
     respostas.id_participante = participanteId;
@@ -858,6 +899,7 @@ window.addEventListener('DOMContentLoaded', () => {
       num3: fd.get('num3'),
       num4: fd.get('num4')
     };
+    respostas.tempos.numeracia_seg = obterTempoTela();
 
     salvarLocalStorage();
     mostrarTela('tela-minivlat-1');
@@ -870,6 +912,7 @@ window.addEventListener('DOMContentLoaded', () => {
     for (let i = 1; i <= 3; i++) {
       respostas.vlat['vlat' + i] = fd.get('vlat' + i) || '';
     }
+    respostas.tempos.minivlat_p1_seg = obterTempoTela();
     salvarLocalStorage();
     mostrarTela('tela-minivlat-2');
   });
@@ -881,6 +924,7 @@ window.addEventListener('DOMContentLoaded', () => {
     for (let i = 4; i <= 6; i++) {
       respostas.vlat['vlat' + i] = fd.get('vlat' + i) || '';
     }
+    respostas.tempos.minivlat_p2_seg = obterTempoTela();
     salvarLocalStorage();
     mostrarTela('tela-minivlat-3');
   });
@@ -892,6 +936,7 @@ window.addEventListener('DOMContentLoaded', () => {
     for (let i = 7; i <= 9; i++) {
       respostas.vlat['vlat' + i] = fd.get('vlat' + i) || '';
     }
+    respostas.tempos.minivlat_p3_seg = obterTempoTela();
     salvarLocalStorage();
     mostrarTela('tela-minivlat-4');
   });
@@ -903,6 +948,13 @@ window.addEventListener('DOMContentLoaded', () => {
     for (let i = 10; i <= 12; i++) {
       respostas.vlat['vlat' + i] = fd.get('vlat' + i) || '';
     }
+    respostas.tempos.minivlat_p4_seg = obterTempoTela();
+    respostas.tempos.minivlat_total_seg = Number((
+      (respostas.tempos.minivlat_p1_seg || 0) +
+      (respostas.tempos.minivlat_p2_seg || 0) +
+      (respostas.tempos.minivlat_p3_seg || 0) +
+      (respostas.tempos.minivlat_p4_seg || 0)
+    ).toFixed(2));
     salvarLocalStorage();
     mostrarTela('tela-transicao');
   });

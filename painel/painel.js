@@ -20,13 +20,19 @@
     { campo: 'mem_icones', nome: 'Memória — Com Ícones', escala: '0 a 4' },
     { campo: 'mem_sem_icones', nome: 'Memória — Sem Ícones', escala: '0 a 4' },
     { campo: 'engajamento_icones', nome: 'Engajamento — Com Ícones', escala: '1 a 5' },
-    { campo: 'engajamento_sem_icones', nome: 'Engajamento — Sem Ícones', escala: '1 a 5' }
+    { campo: 'engajamento_sem_icones', nome: 'Engajamento — Sem Ícones', escala: '1 a 5' },
+    { campo: 'tempo_comp_icones', nome: 'Tempo Comp. — Com Ícones', escala: 'segundos' },
+    { campo: 'tempo_comp_sem_icones', nome: 'Tempo Comp. — Sem Ícones', escala: 'segundos' },
+    { campo: 'tempo_mem_icones', nome: 'Tempo Mem. — Com Ícones', escala: 'segundos' },
+    { campo: 'tempo_mem_sem_icones', nome: 'Tempo Mem. — Sem Ícones', escala: 'segundos' }
   ];
 
   const VARIAVEIS_PAREADAS = [
-    { nome: 'Compreensão', a: 'comp_icones', b: 'comp_sem_icones', maxEscala: 4 },
-    { nome: 'Memória / Recordação', a: 'mem_icones', b: 'mem_sem_icones', maxEscala: 4 },
-    { nome: 'Engajamento (Likert)', a: 'engajamento_icones', b: 'engajamento_sem_icones', maxEscala: 5 }
+    { nome: 'Compreensão', a: 'comp_icones', b: 'comp_sem_icones', maxEscala: 4, unidade: '' },
+    { nome: 'Memória / Recordação', a: 'mem_icones', b: 'mem_sem_icones', maxEscala: 4, unidade: '' },
+    { nome: 'Engajamento (Likert)', a: 'engajamento_icones', b: 'engajamento_sem_icones', maxEscala: 5, unidade: '' },
+    { nome: 'Tempo de Compreensão (s)', a: 'tempo_comp_icones', b: 'tempo_comp_sem_icones', maxEscala: null, unidade: ' s' },
+    { nome: 'Tempo de Memória/Aval. (s)', a: 'tempo_mem_icones', b: 'tempo_mem_sem_icones', maxEscala: null, unidade: ' s' }
   ];
 
   // -------------------------
@@ -151,27 +157,30 @@
         </tr>
       `);
 
-      const pctA = res.mediaA !== null ? Math.max(0, Math.min(100, (res.mediaA / v.maxEscala) * 100)) : 0;
-      const pctB = res.mediaB !== null ? Math.max(0, Math.min(100, (res.mediaB / v.maxEscala) * 100)) : 0;
+      const refEscala = v.maxEscala || Math.max(res.mediaA || 0, res.mediaB || 0, 1);
+      const pctA = res.mediaA !== null ? Math.max(0, Math.min(100, (res.mediaA / refEscala) * 100)) : 0;
+      const pctB = res.mediaB !== null ? Math.max(0, Math.min(100, (res.mediaB / refEscala) * 100)) : 0;
+      const sufixo = v.maxEscala ? ` / ${v.maxEscala}` : (v.unidade || '');
+      const tituloCard = v.maxEscala ? `${v.nome} (máx. ${v.maxEscala})` : v.nome;
 
       cardsHtml.push(`
         <div class="chart-card">
-          <h3>${v.nome} (máx. ${v.maxEscala})</h3>
+          <h3>${tituloCard}</h3>
           <div class="bar-row">
             <div class="bar-meta">
               <span>Com Ícones</span>
-              <span>${fmt(res.mediaA)} / ${v.maxEscala}</span>
+              <span>${fmt(res.mediaA)}${sufixo}</span>
             </div>
-            <div class="bar-track" role="img" aria-label="Com ícones: média ${fmt(res.mediaA)} de ${v.maxEscala}">
+            <div class="bar-track" role="img" aria-label="Com ícones: média ${fmt(res.mediaA)}${sufixo}">
               <div class="bar-fill-icones" style="width: ${pctA.toFixed(1)}%"></div>
             </div>
           </div>
           <div class="bar-row">
             <div class="bar-meta">
               <span>Sem Ícones</span>
-              <span>${fmt(res.mediaB)} / ${v.maxEscala}</span>
+              <span>${fmt(res.mediaB)}${sufixo}</span>
             </div>
-            <div class="bar-track" role="img" aria-label="Sem ícones: média ${fmt(res.mediaB)} de ${v.maxEscala}">
+            <div class="bar-track" role="img" aria-label="Sem ícones: média ${fmt(res.mediaB)}${sufixo}">
               <div class="bar-fill-sem" style="width: ${pctB.toFixed(1)}%"></div>
             </div>
           </div>
@@ -265,7 +274,7 @@
     const analise = S.analisarPorTopico(registros);
     const temDados = analise.some(item => item.comp.nA > 0 || item.comp.nB > 0);
     if (!temDados) {
-      tbody.innerHTML = '<tr><td colspan="8">Sem respostas individuais por gráfico disponíveis nos registros atuais.</td></tr>';
+      tbody.innerHTML = '<tr><td colspan="10">Sem respostas individuais por gráfico disponíveis nos registros atuais.</td></tr>';
       return;
     }
 
@@ -285,8 +294,65 @@
         <td class="num-col">${fmtCelulaP(item.mem)}</td>
         <td class="num-col">${fmt(item.eng.mediaA)} / ${fmt(item.eng.mediaB)}</td>
         <td class="num-col">${fmtCelulaP(item.eng)}</td>
+        <td class="num-col">${fmt(item.tempoComp.mediaA)} / ${fmt(item.tempoComp.mediaB)}</td>
+        <td class="num-col">${fmtCelulaP(item.tempoComp)}</td>
       </tr>
     `).join('');
+  }
+
+  function renderHipoteses(registros) {
+    const tbody = document.getElementById('tbody-hipoteses');
+    const meta = document.getElementById('hipoteses-meta');
+    if (!tbody) return;
+
+    const res = S.validarHipoteses(registros);
+    if (meta && res.medianaLetramento !== null) {
+      meta.innerHTML = `Avaliação automática das hipóteses da pesquisa (α = 0,05, bilateral), contemplando Compreensão e Memória <strong>sem tempo</strong> (acurácia) e <strong>com tempo</strong> (velocidade e eficiência = acertos/s). Corte de letramento pela mediana (<strong>${fmt(res.medianaLetramento, 3)}</strong>): Baixo Letramento <strong>n = ${res.nBaixoLetramento}</strong> | Alto Letramento <strong>n = ${res.nAltoLetramento}</strong>.`;
+    }
+
+    tbody.innerHTML = res.hipoteses.map(h => `
+      <tr>
+        <th scope="row">${h.codigo}</th>
+        <td><strong>${h.dimensao}</strong><br /><span style="font-size:0.84rem;color:#475569;">${h.modalidade}</span></td>
+        <td>${h.descricao}</td>
+        <td><span style="font-size:0.86rem;">${h.detalhe}</span></td>
+        <td class="num-col">${fmt(h.estatistica, 3)}</td>
+        <td class="num-col">${fmtP(h.pValor)}</td>
+        <td class="num-col">${fmt(h.efeito)}</td>
+        <td><span class="badge badge-${h.tipoBadge}">${h.status}</span></td>
+      </tr>
+    `).join('');
+  }
+
+  function renderCorrelacoes(registros) {
+    const tbody = document.getElementById('tbody-correlacoes');
+    if (!tbody) return;
+
+    const linhas = S.analisarCorrelacoesTempo(registros);
+    tbody.innerHTML = linhas.map(item => {
+      const p = item.pearson;
+      const sp = item.spearman;
+      let badge = '<span class="badge badge-warn">Dados insuficientes</span>';
+      if (p.valido || sp.valido) {
+        const sig = p.significativo || sp.significativo;
+        badge = sig
+          ? `<span class="badge badge-sig">${p.forca} (p &lt; 0,05)</span>`
+          : `<span class="badge badge-nonsig">${p.forca} (n.s.)</span>`;
+      }
+      return `
+        <tr>
+          <th scope="row">${item.par}</th>
+          <td>${item.nivel}</td>
+          <td>${item.condicao}</td>
+          <td class="num-col">${p.n}</td>
+          <td class="num-col">${fmt(p.r, 3)}</td>
+          <td class="num-col">${fmtP(p.pValor)}</td>
+          <td class="num-col">${fmt(sp.rho, 3)}</td>
+          <td class="num-col">${fmtP(sp.pValor)}</td>
+          <td>${badge}</td>
+        </tr>
+      `;
+    }).join('');
   }
 
   function atualizarPainel() {
@@ -296,6 +362,8 @@
     renderTPareado(filtrados);
     renderTestesUmaAmostra(filtrados);
     renderTestesInstituicoes();
+    renderHipoteses(filtrados);
+    renderCorrelacoes(filtrados);
     renderParticipantes(filtrados);
     renderPorGrafico(filtrados);
   }
@@ -379,9 +447,9 @@
             vlat2: 'EUA',        // erro (4 opc -> -1/3)
             vlat3: '30 – 40 km',
             vlat4: 'Verdadeiro',
-            vlat5: '25,3%',
+            vlat5: '17,6%',
             vlat6: 'Xangai',
-            vlat7: '$7,5',
+            vlat7: '$6,1',
             vlat8: '$50,54',
             vlat9: '40,51 Mbps',
             vlat10: '$0,80',

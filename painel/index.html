@@ -8,8 +8,8 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="painel.css" />
-  <script src="stats.js?v=3" defer></script>
-  <script src="painel.js?v=2" defer></script>
+  <script src="stats.js?v=7" defer></script>
+  <script src="painel.js?v=6" defer></script>
 </head>
 <body>
   <a href="#main-content" class="skip-link">Pular para o conteúdo principal</a>
@@ -203,6 +203,59 @@
       </div>
     </section>
 
+    <!-- VALIDAÇÃO DE HIPÓTESES -->
+    <section class="panel-section" aria-labelledby="titulo-hipoteses">
+      <h2 id="titulo-hipoteses">Validação de Hipóteses (H1a–H3b)</h2>
+      <p class="section-desc" id="hipoteses-meta">
+        Avaliação automática das hipóteses da pesquisa (α = 0,05, bilateral), contemplando Compreensão e Memória <strong>sem tempo</strong> (acurácia) e <strong>com tempo</strong> (velocidade e eficiência = acertos/s), além da moderação por nível de letramento (corte pela mediana de BNT + Mini-VLAT).
+      </p>
+      <div class="table-wrapper">
+        <table>
+          <caption>Resultado estatístico por hipótese da pesquisa</caption>
+          <thead>
+            <tr>
+              <th scope="col">Hipótese</th>
+              <th scope="col">Dimensão / Abordagem</th>
+              <th scope="col">Descrição</th>
+              <th scope="col">Comparação</th>
+              <th scope="col" class="num-col">t</th>
+              <th scope="col" class="num-col">p-valor</th>
+              <th scope="col" class="num-col">d</th>
+              <th scope="col">Resultado</th>
+            </tr>
+          </thead>
+          <tbody id="tbody-hipoteses"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- CORRELAÇÃO: TEMPO DE COMPREENSÃO × MEMÓRIA E ENGAJAMENTO -->
+    <section class="panel-section" aria-labelledby="titulo-correlacoes">
+      <h2 id="titulo-correlacoes">Correlação: Tempo de Compreensão × Memória e Engajamento</h2>
+      <p class="section-desc">
+        Verifica se passar mais tempo observando o gráfico na etapa de compreensão se associa a maior acerto em <strong>Memória</strong> ou maior <strong>Engajamento</strong> (Pearson <em>r</em> / ponto-bisserial e Spearman <em>ρ</em>, bilateral, α = 0,05).
+      </p>
+      <div class="table-wrapper">
+        <table>
+          <caption>Correlações entre tempo de resposta de compreensão, memória e engajamento</caption>
+          <thead>
+            <tr>
+              <th scope="col">Par de Variáveis</th>
+              <th scope="col">Nível</th>
+              <th scope="col">Recorte</th>
+              <th scope="col" class="num-col">N</th>
+              <th scope="col" class="num-col">Pearson (r)</th>
+              <th scope="col" class="num-col">p (Pearson)</th>
+              <th scope="col" class="num-col">Spearman (ρ)</th>
+              <th scope="col" class="num-col">p (Spearman)</th>
+              <th scope="col">Interpretação</th>
+            </tr>
+          </thead>
+          <tbody id="tbody-correlacoes"></tbody>
+        </table>
+      </div>
+    </section>
+
     <!-- 4. CHECAGEM AUTOMÁTICA DOS CÁLCULOS -->
     <section class="panel-section" aria-labelledby="titulo-auditoria">
       <h2 id="titulo-auditoria">4. Checagem Automática dos Cálculos</h2>
@@ -262,6 +315,8 @@
               <th scope="col" class="num-col">p Mem.</th>
               <th scope="col" class="num-col">Engaj. (Íc / Sem)</th>
               <th scope="col" class="num-col">p Engaj.</th>
+              <th scope="col" class="num-col">Tempo Comp. s (Íc / Sem)</th>
+              <th scope="col" class="num-col">p Tempo</th>
             </tr>
           </thead>
           <tbody id="tbody-por-grafico"></tbody>

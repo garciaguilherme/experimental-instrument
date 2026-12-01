@@ -438,6 +438,12 @@ tbody tr:hover {
   border-color: var(--warn-border);
 }
 
+.badge-err {
+  background-color: var(--err-bg);
+  color: var(--err-text);
+  border-color: var(--err-border);
+}
+
 .charts-grid {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));

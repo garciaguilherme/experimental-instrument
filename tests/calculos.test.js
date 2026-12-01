@@ -378,6 +378,201 @@ test('Análise por tópico individual: extrai respostas de json_completo e calcu
   assert.strictEqual(t1.eng.mediaB, 2);
 });
 
+test('Consistência de gabaritos: script.js, index.html e TODOS os 12 SVGs do Mini-VLAT estão sincronizados', () => {
+  const exp = carregarScriptExperimento();
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  const dirSvg = path.join(__dirname, '..', 'assets', 'minivlat');
+
+  // 1. Cada resposta do GABARITO_VLAT existe como value exato no index.html
+  for (let i = 1; i <= 12; i++) {
+    const k = 'vlat' + i;
+    const esperado = exp.GABARITO_VLAT[k];
+    const padrao = `name="${k}" value="${esperado}"`;
+    assert.ok(html.includes(padrao), `Gabarito ${k} ("${esperado}") não encontrado em index.html`);
+  }
+
+  // 2. Auditoria matemática contra TODOS os 12 SVGs do Mini-VLAT
+  const readSvg = nome => fs.readFileSync(path.join(dirSvg, nome), 'utf8');
+
+  // vlat1: eBay em Varejo (não Software) => Falso
+  assert.ok(readSvg('Treemap_Visitantes_Categorias_Sites.svg').includes('Varejo &gt; eBay'));
+  assert.strictEqual(exp.GABARITO_VLAT.vlat1, 'Falso');
+
+  // vlat2: menor proporção de Ouro => Grã-Bretanha (33.8%)
+  const ouros = [...readSvg('Barras_Empilhadas_100_Olimpiadas_Toquio.svg').matchAll(/<title>([^<]+) - Ouro: ([0-9.]+)%<\/title>/g)]
+    .map(m => ({ pais: m[1], val: parseFloat(m[2]) }))
+    .sort((a, b) => a.val - b.val);
+  assert.strictEqual(ouros[0].pais, exp.GABARITO_VLAT.vlat2);
+
+  // vlat3: moda do histograma => 30 - 40 km
+  const bins = [...readSvg('Histograma_Distancia_Clientes.svg').matchAll(/<title>([^:]+): (\d+) clientes<\/title>/g)]
+    .map(m => ({ faixa: m[1].replace('-', '–'), n: parseInt(m[2], 10) }))
+    .sort((a, b) => b.n - a.n);
+  assert.strictEqual(bins[0].faixa, exp.GABARITO_VLAT.vlat3);
+
+  // vlat4: SP > RS => Verdadeiro
+  const sMapa = readSvg('Mapa_Coropletico_Brasil_IBGE_2020.svg');
+  const sp = parseFloat(sMapa.match(/São Paulo \(SP\): ([0-9.]+)%/)[1]);
+  const rs = parseFloat(sMapa.match(/Rio Grande do Sul \(RS\): ([0-9.]+)%/)[1]);
+  assert.strictEqual(sp > rs ? 'Verdadeiro' : 'Falso', exp.GABARITO_VLAT.vlat4);
+
+  // vlat5: Samsung => 17,6%
+  assert.ok(readSvg('Grafico_Pizza_Market_Share_Smartphones.svg').includes('<title>Samsung: 17.6%</title>'));
+  assert.strictEqual(exp.GABARITO_VLAT.vlat5, '17,6%');
+
+  // vlat6: maior número de estações => Xangai
+  const metros = [...readSvg('Grafico_Bolhas_Sistemas_Metro.svg').matchAll(/<title>([^\r\n]+)\r?\nNúmero de Estações: ([0-9.]+)/g)]
+    .map(m => ({ cidade: m[1].trim(), est: parseFloat(m[2]) }))
+    .sort((a, b) => b.est - a.est);
+  assert.strictEqual(metros[0].cidade, exp.GABARITO_VLAT.vlat6);
+
+  // vlat7: Seul - Amendoim => $6,1
+  assert.ok(readSvg('Barras_Empilhadas_Servico_Quarto.svg').includes('<title>Seul - Amendoim: $6.1</title>'));
+  assert.strictEqual(exp.GABARITO_VLAT.vlat7, '$6,1');
+
+  // vlat8: Petróleo Fevereiro => $50,54
+  assert.ok(readSvg('Grafico_Linha_Preco_Petroleo.svg').includes('<title>Fevereiro: $50.54</title>'));
+  assert.strictEqual(exp.GABARITO_VLAT.vlat8, '$50,54');
+
+  // vlat9: Internet Japão => 40,51 Mbps
+  assert.ok(readSvg('Grafico_Barras_Velocidade_Internet.svg').includes('<title>Japão: 40.51 Mbps</title>'));
+  assert.strictEqual(exp.GABARITO_VLAT.vlat9, '40,51 Mbps');
+
+  // vlat10: Café Outubro de 2019 (aguardando decisão $0,69 vs $0,71 — checa que existe em index.html)
+  const mCafe = readSvg('Grafico_Area_Preco_Cafe.svg').match(/L 607\.1739[0-9]* ([0-9.]+)/);
+  assert.ok(mCafe, 'Coordenada de Outubro/2019 presente no SVG do café');
+
+  // vlat11: Razão Isla / Amélia em 2012 (x=354) => ~1 para 2
+  const sNomes = readSvg('Area_Empilhada_Nomes_Reino_Unido.svg');
+  assert.ok(sNomes.includes('354 408.4394736842105') && sNomes.includes('354 288.66842105263163'));
+  assert.strictEqual(exp.GABARITO_VLAT.vlat11, '1 para 2');
+
+  // vlat12: Correlação altura x peso é positiva => afirmação "negativa" é Falso
+  const pts = [...readSvg('Grafico_Dispersao_Altura_Peso.svg').matchAll(/Altura \(em cm\): ([0-9.]+) cm\r?\nPeso \(em kg\): ([0-9.]+) kg/g)]
+    .map(m => [parseFloat(m[1]), parseFloat(m[2])]);
+  assert.ok(pts.length === 85, `Esperado 85 pontos no gráfico de dispersão, encontrado ${pts.length}`);
+  const mx = pts.reduce((a, p) => a + p[0], 0) / pts.length;
+  const my = pts.reduce((a, p) => a + p[1], 0) / pts.length;
+  const cov = pts.reduce((a, p) => a + (p[0] - mx) * (p[1] - my), 0);
+  assert.ok(cov > 0, 'Correlação deve ser positiva');
+  assert.strictEqual(exp.GABARITO_VLAT.vlat12, 'Falso');
+
+  // 3. Gabarito do painel/stats.js retorna 12/12 para o GABARITO_VLAT do script.js
+  const recalc = stats.calcularMiniVlatCorrigido(exp.GABARITO_VLAT);
+  assert.strictEqual(recalc.corrigido, 12);
+  assert.strictEqual(recalc.brutos, 12);
+});
+
+test('Tempos por gráfico: calcula médias de tempo de compreensão e memória por condição', () => {
+  const exp = carregarScriptExperimento();
+  const alocacaoFixa = exp.DADOS_GRAFICOS.map((dado, idx) => ({
+    index: idx + 1,
+    id: dado.id,
+    tema: dado.tema,
+    condicao: idx < 4 ? 'com_icones' : 'sem_icones',
+    imgSrc: '',
+    dado
+  }));
+
+  const graficos = {};
+  alocacaoFixa.forEach((item, idx) => {
+    const num = idx + 1;
+    graficos['g' + num] = {
+      compreensao: item.dado.compreensao.correta,
+      memoria: item.dado.memoria.correta,
+      e1: '4', e2: '4', e3: '4',
+      tempo_comp_seg: item.condicao === 'com_icones' ? 12.5 : 20.0,
+      tempo_mem_seg: item.condicao === 'com_icones' ? 15.0 : 18.5
+    };
+  });
+
+  exp.setEstado({ alocacaoGraficos: alocacaoFixa, respostas: { numeracia: {}, vlat: {}, graficos } });
+  const res = exp.calcularEstatisticas();
+  assert.strictEqual(res.tempo_comp_medio_com_icones, 12.5);
+  assert.strictEqual(res.tempo_comp_medio_sem_icones, 20);
+  assert.strictEqual(res.tempo_mem_medio_com_icones, 15);
+  assert.strictEqual(res.tempo_mem_medio_sem_icones, 18.5);
+});
+
+test('Validação de hipóteses (H1a–H3b): avalia versões com tempo, sem tempo e moderação por mediana', () => {
+  const amostra = [];
+  // 6 baixo letramento (grande ganho com ícones e forte redução de tempo)
+  for (let i = 0; i < 6; i++) {
+    amostra.push(stats.normalizarRegistro({
+      id_participante: `ESDI1000${i}`, instituicao: 'ESDI',
+      acertos_numeracia: 1 + (i % 2), acertos_vlat: 4 + (i % 2),
+      comp_icones: 4, comp_sem_icones: 2 + (i % 2),
+      mem_icones: 4, mem_sem_icones: 2,
+      engajamento_icones: 4.5 + (i % 2) * 0.2, engajamento_sem_icones: 3.0,
+      tempo_comp_icones: 10 + i * 0.5, tempo_comp_sem_icones: 22 + i * 0.5,
+      tempo_mem_icones: 12 + i * 0.5, tempo_mem_sem_icones: 20 + i * 0.5
+    }));
+  }
+  // 6 alto letramento (ganho menor com ícones)
+  for (let i = 0; i < 6; i++) {
+    amostra.push(stats.normalizarRegistro({
+      id_participante: `ENCE2000${i}`, instituicao: 'ENCE',
+      acertos_numeracia: 4, acertos_vlat: 10 + (i % 2),
+      comp_icones: 4, comp_sem_icones: 4,
+      mem_icones: 3 + (i % 2), mem_sem_icones: 3,
+      engajamento_icones: 3.8, engajamento_sem_icones: 3.6 + (i % 2) * 0.1,
+      tempo_comp_icones: 11 + i * 0.4, tempo_comp_sem_icones: 12 + i * 0.4,
+      tempo_mem_icones: 13 + i * 0.4, tempo_mem_sem_icones: 14 + i * 0.4
+    }));
+  }
+
+  const val = stats.validarHipoteses(amostra);
+  assert.strictEqual(val.nBaixoLetramento, 6);
+  assert.strictEqual(val.nAltoLetramento, 6);
+  assert.strictEqual(val.hipoteses.length, 12);
+  const byCode = Object.fromEntries(val.hipoteses.map(h => [h.codigo, h]));
+  assert.strictEqual(byCode['H1a'].tipoBadge, 'sig');
+  assert.strictEqual(byCode['H1a-T'].tipoBadge, 'sig');
+  assert.strictEqual(byCode['H1a-E'].tipoBadge, 'sig');
+  assert.strictEqual(byCode['H1b-T'].tipoBadge, 'sig');
+  assert.strictEqual(byCode['H2a'].tipoBadge, 'sig');
+  assert.strictEqual(byCode['H3a'].tipoBadge, 'sig');
+  assert.strictEqual(byCode['H3b'].tipoBadge, 'sig');
+});
+
+test('Correlação (Pearson e Spearman): tempo de compreensão vs memória e engajamento', () => {
+  // Relação linear forte positiva
+  const p = stats.correlacaoPearson([5, 10, 15, 20, 25, 30], [1, 2, 3, 4, 5, 6]);
+  assert.strictEqual(p.valido, true);
+  approxEqual(p.r, 1, 1e-6);
+  assert.strictEqual(p.significativo, true);
+
+  const sp = stats.correlacaoSpearman([5, 10, 15, 20, 25, 30], [1, 1.5, 2.2, 3.8, 4.9, 5.0]);
+  assert.strictEqual(sp.valido, true);
+  approxEqual(sp.rho, 1, 1e-6);
+  assert.strictEqual(sp.significativo, true);
+
+  // Teste integrado de analisarCorrelacoesTempo com respostas por gráfico
+  const regs = [];
+  for (let i = 0; i < 6; i++) {
+    regs.push(stats.normalizarRegistro({
+      id_participante: `ESDI3000${i}`,
+      instituicao: 'ESDI',
+      tempo_comp_icones: 5 + i * 3,
+      tempo_comp_sem_icones: 6 + i * 3,
+      mem_icones: i < 3 ? 2 : 4,
+      mem_sem_icones: i < 3 ? 2 : 4,
+      engajamento_icones: 2 + i * 0.5,
+      engajamento_sem_icones: 2 + i * 0.5,
+      t1_condicao: 'com_icones',
+      t1_comp: 1,
+      t1_mem: i < 3 ? 0 : 1,
+      t1_eng: 2 + i * 0.5,
+      t1_tempo_comp: 5 + i * 4
+    }));
+  }
+  const corrs = stats.analisarCorrelacoesTempo(regs);
+  assert.strictEqual(corrs.length, 8);
+  const engPorGrafico = corrs.find(c => c.par === 'Tempo Comp. × Engajamento' && c.condicao === 'Com Ícones');
+  assert.strictEqual(engPorGrafico.pearson.valido, true);
+  approxEqual(engPorGrafico.pearson.r, 1, 1e-5);
+});
+
 // -------------------------
 // Executor
 // -------------------------

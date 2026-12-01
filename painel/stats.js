@@ -16,9 +16,9 @@
     vlat2: 'Grã-Bretanha',
     vlat3: '30 – 40 km',
     vlat4: 'Verdadeiro',
-    vlat5: '25,3%',
+    vlat5: '17,6%',
     vlat6: 'Xangai',
-    vlat7: '$7,5',
+    vlat7: '$6,1',
     vlat8: '$50,54',
     vlat9: '40,51 Mbps',
     vlat10: '$0,80',
@@ -482,7 +482,9 @@
           comp: g.compreensao ? (g.compreensao === topicoMeta.compCorreta ? 1 : 0) : null,
           mem: g.memoria ? (g.memoria === topicoMeta.memCorreta ? 1 : 0) : null,
           eng,
-          e1, e2, e3
+          e1, e2, e3,
+          tempo_comp: toNumOrNull(g.tempo_comp_seg),
+          tempo_mem: toNumOrNull(g.tempo_mem_seg)
         };
       }
     } else {
@@ -498,10 +500,19 @@
           eng: toNumOrNull(row[`t${t.id}_eng`]),
           e1: toNumOrNull(row[`t${t.id}_e1`]),
           e2: toNumOrNull(row[`t${t.id}_e2`]),
-          e3: toNumOrNull(row[`t${t.id}_e3`])
+          e3: toNumOrNull(row[`t${t.id}_e3`]),
+          tempo_comp: toNumOrNull(row[`t${t.id}_tempo_comp`]),
+          tempo_mem: toNumOrNull(row[`t${t.id}_tempo_mem`])
         };
       });
     }
+
+    const mediaTopicos = (cond, campo) => {
+      const vals = Object.values(porTopico)
+        .filter(t => t.condicao === cond && t[campo] !== null)
+        .map(t => t[campo]);
+      return vals.length ? Number((vals.reduce((a, b) => a + b, 0) / vals.length).toFixed(2)) : null;
+    };
 
     return {
       id_participante: row.id_participante || (parsedJson && parsedJson.id_participante) || '—',
@@ -517,6 +528,10 @@
       mem_sem_icones: toNumOrNull(row.mem_sem_icones !== undefined ? row.mem_sem_icones : resumo.mem_sem_icones_acertos),
       engajamento_icones: toNumOrNull(row.engajamento_icones !== undefined ? row.engajamento_icones : resumo.engajamento_medio_com_icones),
       engajamento_sem_icones: toNumOrNull(row.engajamento_sem_icones !== undefined ? row.engajamento_sem_icones : resumo.engajamento_medio_sem_icones),
+      tempo_comp_icones: toNumOrNull(row.tempo_comp_icones !== undefined ? row.tempo_comp_icones : resumo.tempo_comp_medio_com_icones) ?? mediaTopicos('com_icones', 'tempo_comp'),
+      tempo_comp_sem_icones: toNumOrNull(row.tempo_comp_sem_icones !== undefined ? row.tempo_comp_sem_icones : resumo.tempo_comp_medio_sem_icones) ?? mediaTopicos('sem_icones', 'tempo_comp'),
+      tempo_mem_icones: toNumOrNull(row.tempo_mem_icones !== undefined ? row.tempo_mem_icones : resumo.tempo_mem_medio_com_icones) ?? mediaTopicos('com_icones', 'tempo_mem'),
+      tempo_mem_sem_icones: toNumOrNull(row.tempo_mem_sem_icones !== undefined ? row.tempo_mem_sem_icones : resumo.tempo_mem_medio_sem_icones) ?? mediaTopicos('sem_icones', 'tempo_mem'),
       por_topico: porTopico,
       vlat_recalculado: Boolean(vlatRecalculado)
     };
@@ -533,6 +548,8 @@
       const memSem = [];
       const engIcon = [];
       const engSem = [];
+      const tCompIcon = [];
+      const tCompSem = [];
 
       (registros || []).forEach(r => {
         const item = r.por_topico && r.por_topico[t.id];
@@ -541,10 +558,12 @@
           if (item.comp !== null) compIcon.push(item.comp);
           if (item.mem !== null) memIcon.push(item.mem);
           if (item.eng !== null) engIcon.push(item.eng);
+          if (item.tempo_comp !== null) tCompIcon.push(item.tempo_comp);
         } else if (item.condicao === 'sem_icones') {
           if (item.comp !== null) compSem.push(item.comp);
           if (item.mem !== null) memSem.push(item.mem);
           if (item.eng !== null) engSem.push(item.eng);
+          if (item.tempo_comp !== null) tCompSem.push(item.tempo_comp);
         }
       });
 
@@ -553,9 +572,367 @@
         tema: t.tema,
         comp: testeTIndependente(compIcon, compSem),
         mem: testeTIndependente(memIcon, memSem),
-        eng: testeTIndependente(engIcon, engSem)
+        eng: testeTIndependente(engIcon, engSem),
+        tempoComp: testeTIndependente(tCompIcon, tCompSem)
       };
     });
+  }
+
+  /**
+   * Validação das hipóteses da tese (H1a–H3b), adaptando Compreensão e Memória
+   * para versão sem tempo (acurácia) e com tempo (velocidade e eficiência = acertos/tempo).
+   * Corte da moderadora (Letramento) feito pela mediana do escore combinado BNT + Mini-VLAT.
+   */
+  function validarHipoteses(registros) {
+    const lista = registros || [];
+
+    // 1. Índice combinado normalizado de letramento: 0.5*(BNT/4) + 0.5*(Mini-VLAT/12)
+    const comLetramento = lista
+      .map(r => {
+        if (r.acertos_numeracia === null || r.acertos_vlat === null) return null;
+        const indice = 0.5 * (r.acertos_numeracia / 4) + 0.5 * (r.acertos_vlat / 12);
+        return { reg: r, indice };
+      })
+      .filter(Boolean);
+
+    const descLet = calcularDescritiva(comLetramento.map(x => x.indice));
+    const medianaLet = descLet.mediana;
+
+    let baixoLet = [];
+    let altoLet = [];
+    if (medianaLet !== null) {
+      baixoLet = comLetramento.filter(x => x.indice <= medianaLet).map(x => x.reg);
+      altoLet = comLetramento.filter(x => x.indice > medianaLet).map(x => x.reg);
+      if (altoLet.length === 0) {
+        baixoLet = comLetramento.filter(x => x.indice < medianaLet).map(x => x.reg);
+        altoLet = comLetramento.filter(x => x.indice >= medianaLet).map(x => x.reg);
+      }
+    }
+
+    const eficiencia = (acertos, tempo) => {
+      if (acertos === null || tempo === null || tempo <= 0) return null;
+      return acertos / tempo;
+    };
+
+    const classificar = (teste, dif, esperarPositivo) => {
+      if (!teste.valido || dif === null) {
+        return { status: 'Dados insuficientes', tipoBadge: 'warn' };
+      }
+      const favoravel = esperarPositivo ? dif > 0 : dif < 0;
+      const oposto = esperarPositivo ? dif < 0 : dif > 0;
+      if (teste.significativo && favoravel) {
+        return { status: 'Confirmada (p < 0,05)', tipoBadge: 'sig' };
+      }
+      if (teste.significativo && oposto) {
+        return { status: 'Refutada — efeito oposto', tipoBadge: 'err' };
+      }
+      if (favoravel) {
+        return { status: 'Tendência favorável (n.s.)', tipoBadge: 'nonsig' };
+      }
+      return { status: 'Não confirmada (n.s.)', tipoBadge: 'nonsig' };
+    };
+
+    const avaliarDireta = (codigo, dimensao, modalidade, descricao, fnA, fnB, esperarPositivo) => {
+      const a = lista.map(fnA);
+      const b = lista.map(fnB);
+      const teste = testeTPareado(a, b);
+      const cls = classificar(teste, teste.mediaDif, esperarPositivo);
+      return {
+        codigo,
+        dimensao,
+        modalidade,
+        descricao,
+        testeTipo: 't pareado',
+        n: teste.n,
+        estatistica: teste.t,
+        gl: teste.gl,
+        pValor: teste.pValor,
+        efeito: teste.cohenD,
+        diferenca: teste.mediaDif,
+        detalhe: teste.valido
+          ? `Íc: ${teste.mediaA.toFixed(2)} vs Sem: ${teste.mediaB.toFixed(2)}`
+          : (teste.motivo || 'Sem dados'),
+        ...cls
+      };
+    };
+
+    const avaliarModeracao = (codigo, dimensao, modalidade, descricao, fnDif, esperarPositivo) => {
+      const difBaixo = baixoLet.map(fnDif);
+      const difAlto = altoLet.map(fnDif);
+      const teste = testeTIndependente(difBaixo, difAlto);
+      const cls = classificar(teste, teste.difMedias, esperarPositivo);
+      return {
+        codigo,
+        dimensao,
+        modalidade,
+        descricao,
+        testeTipo: 'Welch (Baixo vs Alto)',
+        n: (teste.nA || 0) + (teste.nB || 0),
+        estatistica: teste.t,
+        gl: teste.gl,
+        pValor: teste.pValor,
+        efeito: teste.cohenD,
+        diferenca: teste.difMedias,
+        detalhe: teste.valido
+          ? `Δ Baixo (${teste.nA}): ${teste.mediaA.toFixed(2)} vs Δ Alto (${teste.nB}): ${teste.mediaB.toFixed(2)}`
+          : `Baixo (n=${teste.nA}) vs Alto (n=${teste.nB})`,
+        ...cls
+      };
+    };
+
+    const hipoteses = [
+      // H1 — Compreensão
+      avaliarDireta(
+        'H1a', 'Compreensão', 'Sem tempo (acurácia)',
+        'Ícones aumentam os acertos de compreensão',
+        r => r.comp_icones, r => r.comp_sem_icones, true
+      ),
+      avaliarDireta(
+        'H1a-T', 'Compreensão', 'Com tempo (velocidade)',
+        'Ícones reduzem o tempo médio de compreensão (s)',
+        r => r.tempo_comp_icones, r => r.tempo_comp_sem_icones, false
+      ),
+      avaliarDireta(
+        'H1a-E', 'Compreensão', 'Com tempo (eficiência)',
+        'Ícones aumentam a eficiência (acertos / segundo)',
+        r => eficiencia(r.comp_icones, r.tempo_comp_icones),
+        r => eficiencia(r.comp_sem_icones, r.tempo_comp_sem_icones),
+        true
+      ),
+      avaliarModeracao(
+        'H1b', 'Compreensão', 'Sem tempo (moderação)',
+        'Ganho de acertos com ícones é maior em menor letramento',
+        r => (r.comp_icones !== null && r.comp_sem_icones !== null) ? r.comp_icones - r.comp_sem_icones : null,
+        true
+      ),
+      avaliarModeracao(
+        'H1b-T', 'Compreensão', 'Com tempo (moderação)',
+        'Redução de tempo com ícones é maior em menor letramento',
+        r => (r.tempo_comp_icones !== null && r.tempo_comp_sem_icones !== null) ? r.tempo_comp_icones - r.tempo_comp_sem_icones : null,
+        false
+      ),
+
+      // H2 — Memorização
+      avaliarDireta(
+        'H2a', 'Memória', 'Sem tempo (acurácia)',
+        'Ícones aumentam os acertos de recordação/memória',
+        r => r.mem_icones, r => r.mem_sem_icones, true
+      ),
+      avaliarDireta(
+        'H2a-T', 'Memória', 'Com tempo (velocidade)',
+        'Ícones reduzem o tempo médio na etapa de memória (s)',
+        r => r.tempo_mem_icones, r => r.tempo_mem_sem_icones, false
+      ),
+      avaliarDireta(
+        'H2a-E', 'Memória', 'Com tempo (eficiência)',
+        'Ícones aumentam a eficiência de memória (acertos / segundo)',
+        r => eficiencia(r.mem_icones, r.tempo_mem_icones),
+        r => eficiencia(r.mem_sem_icones, r.tempo_mem_sem_icones),
+        true
+      ),
+      avaliarModeracao(
+        'H2b', 'Memória', 'Sem tempo (moderação)',
+        'Ganho de memória com ícones é maior em menor letramento',
+        r => (r.mem_icones !== null && r.mem_sem_icones !== null) ? r.mem_icones - r.mem_sem_icones : null,
+        true
+      ),
+      avaliarModeracao(
+        'H2b-T', 'Memória', 'Com tempo (moderação)',
+        'Redução de tempo de memória com ícones é maior em menor letramento',
+        r => (r.tempo_mem_icones !== null && r.tempo_mem_sem_icones !== null) ? r.tempo_mem_icones - r.tempo_mem_sem_icones : null,
+        false
+      ),
+
+      // H3 — Engajamento
+      avaliarDireta(
+        'H3a', 'Engajamento', 'Likert (1–5)',
+        'Ícones aumentam o engajamento afetivo',
+        r => r.engajamento_icones, r => r.engajamento_sem_icones, true
+      ),
+      avaliarModeracao(
+        'H3b', 'Engajamento', 'Moderação por letramento',
+        'Ganho de engajamento com ícones é maior em menor letramento',
+        r => (r.engajamento_icones !== null && r.engajamento_sem_icones !== null) ? r.engajamento_icones - r.engajamento_sem_icones : null,
+        true
+      )
+    ];
+
+    return {
+      medianaLetramento: medianaLet,
+      nBaixoLetramento: baixoLet.length,
+      nAltoLetramento: altoLet.length,
+      hipoteses
+    };
+  }
+
+  // -------------------------
+  // Correlações (Pearson r e Spearman rho)
+  // -------------------------
+  function calcularRanks(valores) {
+    const indexados = valores.map((v, i) => ({ v, i })).sort((a, b) => a.v - b.v);
+    const ranks = new Array(valores.length);
+    let i = 0;
+    while (i < indexados.length) {
+      let j = i;
+      while (j + 1 < indexados.length && indexados[j + 1].v === indexados[i].v) {
+        j++;
+      }
+      const rankMedio = (i + j) / 2 + 1;
+      for (let k = i; k <= j; k++) {
+        ranks[indexados[k].i] = rankMedio;
+      }
+      i = j + 1;
+    }
+    return ranks;
+  }
+
+  function correlacaoPearson(arrX, arrY) {
+    const pares = [];
+    const len = Math.min((arrX || []).length, (arrY || []).length);
+    for (let i = 0; i < len; i++) {
+      const x = arrX[i];
+      const y = arrY[i];
+      if (typeof x === 'number' && Number.isFinite(x) && typeof y === 'number' && Number.isFinite(y)) {
+        pares.push([x, y]);
+      }
+    }
+
+    const n = pares.length;
+    if (n < 3) {
+      return { valido: false, n, r: null, r2: null, t: null, gl: null, pValor: null, significativo: false, forca: 'Dados insuficientes' };
+    }
+
+    const mx = pares.reduce((s, p) => s + p[0], 0) / n;
+    const my = pares.reduce((s, p) => s + p[1], 0) / n;
+    let num = 0;
+    let denX = 0;
+    let denY = 0;
+    for (const [x, y] of pares) {
+      const dx = x - mx;
+      const dy = y - my;
+      num += dx * dy;
+      denX += dx * dx;
+      denY += dy * dy;
+    }
+
+    if (denX === 0 || denY === 0) {
+      return { valido: false, n, r: null, r2: null, t: null, gl: n - 2, pValor: null, significativo: false, forca: 'Sem variância' };
+    }
+
+    const r = Math.max(-1, Math.min(1, num / Math.sqrt(denX * denY)));
+    const gl = n - 2;
+    let t;
+    let pValor;
+    if (Math.abs(r) >= 1) {
+      t = r > 0 ? Infinity : -Infinity;
+      pValor = 0;
+    } else {
+      t = r * Math.sqrt(gl / (1 - r * r));
+      pValor = pValorTDistribution(Math.abs(t), gl);
+    }
+
+    const absR = Math.abs(r);
+    let forca = 'Desprezível';
+    if (absR >= 0.7) forca = 'Forte';
+    else if (absR >= 0.4) forca = 'Moderada';
+    else if (absR >= 0.2) forca = 'Fraca';
+
+    return {
+      valido: true,
+      n,
+      r,
+      r2: r * r,
+      t,
+      gl,
+      pValor,
+      significativo: pValor !== null && pValor < 0.05,
+      forca: `${forca} (${r >= 0 ? '+' : '−'})`
+    };
+  }
+
+  function correlacaoSpearman(arrX, arrY) {
+    const pares = [];
+    const len = Math.min((arrX || []).length, (arrY || []).length);
+    for (let i = 0; i < len; i++) {
+      const x = arrX[i];
+      const y = arrY[i];
+      if (typeof x === 'number' && Number.isFinite(x) && typeof y === 'number' && Number.isFinite(y)) {
+        pares.push([x, y]);
+      }
+    }
+    if (pares.length < 3) {
+      return { valido: false, n: pares.length, rho: null, pValor: null, significativo: false };
+    }
+    const rx = calcularRanks(pares.map(p => p[0]));
+    const ry = calcularRanks(pares.map(p => p[1]));
+    const p = correlacaoPearson(rx, ry);
+    return {
+      valido: p.valido,
+      n: p.n,
+      rho: p.r,
+      pValor: p.pValor,
+      significativo: p.significativo
+    };
+  }
+
+  /**
+   * Verifica se o tempo de resposta de compreensão tem correlação com memória e engajamento
+   * (no nível de cada gráfico individual e no nível agregado por participante).
+   */
+  function analisarCorrelacoesTempo(registros) {
+    const lista = registros || [];
+
+    const extrairItens = (condFiltro) => {
+      const tComp = [];
+      const mem = [];
+      const eng = [];
+      lista.forEach(r => {
+        if (!r.por_topico) return;
+        Object.values(r.por_topico).forEach(item => {
+          if (condFiltro && item.condicao !== condFiltro) return;
+          if (item.tempo_comp === null) return;
+          tComp.push(item.tempo_comp);
+          mem.push(item.mem);
+          eng.push(item.eng);
+        });
+      });
+      return { tComp, mem, eng };
+    };
+
+    const gTodos = extrairItens(null);
+    const gIcones = extrairItens('com_icones');
+    const gSem = extrairItens('sem_icones');
+
+    // Nível participante (média geral de tempo comp. vs memória total e engajamento médio)
+    const pTempo = [];
+    const pMem = [];
+    const pEng = [];
+    lista.forEach(r => {
+      const tVals = [r.tempo_comp_icones, r.tempo_comp_sem_icones].filter(v => v !== null);
+      if (!tVals.length) return;
+      pTempo.push(tVals.reduce((a, b) => a + b, 0) / tVals.length);
+      pMem.push((r.mem_icones !== null && r.mem_sem_icones !== null) ? r.mem_icones + r.mem_sem_icones : null);
+      pEng.push((r.engajamento_icones !== null && r.engajamento_sem_icones !== null) ? (r.engajamento_icones + r.engajamento_sem_icones) / 2 : null);
+    });
+
+    const montar = (par, nivel, condicao, x, y) => ({
+      par,
+      nivel,
+      condicao,
+      pearson: correlacaoPearson(x, y),
+      spearman: correlacaoSpearman(x, y)
+    });
+
+    return [
+      montar('Tempo Comp. × Acerto Memória', 'Por gráfico', 'Todos', gTodos.tComp, gTodos.mem),
+      montar('Tempo Comp. × Acerto Memória', 'Por gráfico', 'Com Ícones', gIcones.tComp, gIcones.mem),
+      montar('Tempo Comp. × Acerto Memória', 'Por gráfico', 'Sem Ícones', gSem.tComp, gSem.mem),
+      montar('Tempo Comp. × Engajamento', 'Por gráfico', 'Todos', gTodos.tComp, gTodos.eng),
+      montar('Tempo Comp. × Engajamento', 'Por gráfico', 'Com Ícones', gIcones.tComp, gIcones.eng),
+      montar('Tempo Comp. × Engajamento', 'Por gráfico', 'Sem Ícones', gSem.tComp, gSem.eng),
+      montar('Tempo Comp. Médio × Memória Total', 'Por participante', 'Geral', pTempo, pMem),
+      montar('Tempo Comp. Médio × Engajamento Médio', 'Por participante', 'Geral', pTempo, pEng)
+    ];
   }
 
   return {
@@ -567,6 +944,10 @@
     pValorTDistribution,
     calcularMiniVlatCorrigido,
     normalizarRegistro,
-    analisarPorTopico
+    analisarPorTopico,
+    validarHipoteses,
+    correlacaoPearson,
+    correlacaoSpearman,
+    analisarCorrelacoesTempo
   };
 }));
