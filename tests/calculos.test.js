@@ -56,9 +56,11 @@ function carregarScriptExperimento() {
       DADOS_GRAFICOS,
       sortearAlocacaoIntraSujeito,
       calcularEstatisticas,
+      montarExportacao,
       setEstado(novoEstado) {
         if (novoEstado.alocacaoGraficos) alocacaoGraficos = novoEstado.alocacaoGraficos;
         if (novoEstado.respostas) respostas = novoEstado.respostas;
+        if (novoEstado.participanteId) participanteId = novoEstado.participanteId;
       }
     };
   `;
@@ -584,6 +586,93 @@ test('Correlação (Pearson e Spearman): tempo de compreensão vs memória e eng
   const engPorGrafico = corrs.find(c => c.par === 'Tempo Comp. × Engajamento' && c.condicao === 'Com Ícones');
   assert.strictEqual(engPorGrafico.pearson.valido, true);
   approxEqual(engPorGrafico.pearson.r, 1, 1e-5);
+});
+
+test('Randomização de ordem (50 permutações × one-hot nos 8 tópicos): g{pos} mapeia corretamente para t{id_topico} e gabarito certo', () => {
+  const exp = carregarScriptExperimento();
+
+  for (let perm = 0; perm < 50; perm++) {
+    const aloc = exp.sortearAlocacaoIntraSujeito();
+    assert.strictEqual(aloc.length, 8);
+
+    // Garante que todos os 8 IDs aparecem exatamente 1 vez na permutação
+    const idsPresentes = new Set(aloc.map(a => a.id));
+    assert.strictEqual(idsPresentes.size, 8);
+
+    // Teste one-hot: apenas o tópico alvoId acerta compreensão e memória; os outros 7 erram
+    const alvoId = (perm % 8) + 1;
+    const graficos = {};
+    let condicaoAlvo = null;
+
+    aloc.forEach((item, idx) => {
+      const pos = idx + 1; // g1..g8 é a ORDEM DE APRESENTAÇÃO, não o id do tópico
+      const ehAlvo = item.id === alvoId;
+      if (ehAlvo) condicaoAlvo = item.condicao;
+
+      const compErrada = item.dado.compreensao.opcoes.find(o => o.valor !== item.dado.compreensao.correta).valor;
+      const memErrada = item.dado.memoria.opcoes.find(o => o.valor !== item.dado.memoria.correta).valor;
+
+      graficos['g' + pos] = {
+        compreensao: ehAlvo ? item.dado.compreensao.correta : compErrada,
+        memoria: ehAlvo ? item.dado.memoria.correta : memErrada,
+        condicao: item.condicao,
+        tema: item.tema,
+        e1: ehAlvo ? '5' : '1',
+        e2: ehAlvo ? '5' : '1',
+        e3: ehAlvo ? '5' : '1',
+        tempo_comp_seg: ehAlvo ? 12.34 : 5.0,
+        tempo_mem_seg: ehAlvo ? 6.78 : 3.0
+      };
+    });
+
+    exp.setEstado({
+      participanteId: `ESDI990${perm}`,
+      alocacaoGraficos: aloc,
+      respostas: { numeracia: {}, vlat: {}, graficos, tempos: {} }
+    });
+
+    // 1. Resumo agregado (calcularEstatisticas)
+    const est = exp.calcularEstatisticas();
+    if (condicaoAlvo === 'com_icones') {
+      assert.strictEqual(est.comp_com_icones_acertos, 1, `perm ${perm}: comp com_icones deveria ser 1`);
+      assert.strictEqual(est.comp_sem_icones_acertos, 0, `perm ${perm}: comp sem_icones deveria ser 0`);
+      assert.strictEqual(est.mem_com_icones_acertos, 1, `perm ${perm}: mem com_icones deveria ser 1`);
+      assert.strictEqual(est.mem_sem_icones_acertos, 0, `perm ${perm}: mem sem_icones deveria ser 0`);
+    } else {
+      assert.strictEqual(est.comp_com_icones_acertos, 0, `perm ${perm}: comp com_icones deveria ser 0`);
+      assert.strictEqual(est.comp_sem_icones_acertos, 1, `perm ${perm}: comp sem_icones deveria ser 1`);
+      assert.strictEqual(est.mem_com_icones_acertos, 0, `perm ${perm}: mem com_icones deveria ser 0`);
+      assert.strictEqual(est.mem_sem_icones_acertos, 1, `perm ${perm}: mem sem_icones deveria ser 1`);
+    }
+
+    // 2. Mapeamento para colunas t1..t8 (montarExportacao)
+    const { dataExport, dadosPlanilha } = exp.montarExportacao();
+    for (let tid = 1; tid <= 8; tid++) {
+      const itemReal = aloc.find(a => a.id === tid);
+      assert.strictEqual(dadosPlanilha[`t${tid}_condicao`], itemReal.condicao, `perm ${perm}: t${tid}_condicao trocada`);
+      assert.strictEqual(dadosPlanilha[`t${tid}_comp`], tid === alvoId ? 1 : 0, `perm ${perm}: t${tid}_comp trocado`);
+      assert.strictEqual(dadosPlanilha[`t${tid}_mem`], tid === alvoId ? 1 : 0, `perm ${perm}: t${tid}_mem trocado`);
+      assert.strictEqual(dadosPlanilha[`t${tid}_eng`], tid === alvoId ? 5 : 1, `perm ${perm}: t${tid}_eng trocado`);
+      assert.strictEqual(dadosPlanilha[`t${tid}_tempo_comp`], tid === alvoId ? 12.34 : 5, `perm ${perm}: t${tid}_tempo_comp trocado`);
+    }
+
+    // 3. Reconstrução no painel/stats.js APENAS a partir de json_completo (sem colunas t1..t8)
+    const norm = stats.normalizarRegistro({
+      id_participante: `ESDI990${perm}`,
+      instituicao: 'ESDI',
+      json_completo: JSON.stringify(dataExport)
+    });
+    const analise = stats.analisarPorTopico([norm]);
+    for (let tid = 1; tid <= 8; tid++) {
+      const top = analise.find(t => t.id === tid);
+      assert.ok(top, `perm ${perm}: painel nao reconstruiu topico ${tid}`);
+      const itemReal = aloc.find(a => a.id === tid);
+      const compPainel = itemReal.condicao === 'com_icones' ? top.comp.mediaA : top.comp.mediaB;
+      const memPainel = itemReal.condicao === 'com_icones' ? top.mem.mediaA : top.mem.mediaB;
+      assert.strictEqual(compPainel, tid === alvoId ? 1 : 0, `perm ${perm}: painel t${tid}.comp errado`);
+      assert.strictEqual(memPainel, tid === alvoId ? 1 : 0, `perm ${perm}: painel t${tid}.mem errado`);
+    }
+  }
 });
 
 // -------------------------

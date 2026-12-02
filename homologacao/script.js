@@ -193,11 +193,11 @@ const DADOS_GRAFICOS = [
       correta: "b"
     },
     memoria: {
-      pergunta: "Qual o percentual aproximado de população rural da região com mais população rural?",
+      pergunta: "Quais regiões apresentavam os maiores percentuais de população rural?",
       opcoes: [
-        { valor: "a", texto: "28%" },
-        { valor: "b", texto: "22%" },
-        { valor: "c", texto: "16%" }
+        { valor: "a", texto: "Sul e Centro-Oeste" },
+        { valor: "b", texto: "Norte e Nordeste" },
+        { valor: "c", texto: "Sudeste e Sul" }
       ],
       correta: "b"
     }
@@ -218,11 +218,11 @@ const DADOS_GRAFICOS = [
       correta: "b"
     },
     memoria: {
-      pergunta: "Qual o percentual aproximado da população urbana das regiões de menor população urbana?",
+      pergunta: "Quais regiões apresentavam os menores percentuais de população urbana?",
       opcoes: [
-        { valor: "a", texto: "95%" },
-        { valor: "b", texto: "65%" },
-        { valor: "c", texto: "80%" }
+        { valor: "a", texto: "Sul e Sudeste" },
+        { valor: "b", texto: "Centro-Oeste e Sul" },
+        { valor: "c", texto: "Norte e Nordeste" }
       ],
       correta: "c"
     }
