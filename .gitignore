@@ -23,3 +23,6 @@ exports/
 .env.*
 .DS_Store
 Thumbs.db
+
+# Auditoria metodológica local
+tests/auditoria_censo2022.py
