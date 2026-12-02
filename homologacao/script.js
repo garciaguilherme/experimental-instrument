@@ -133,7 +133,7 @@ const DADOS_GRAFICOS = [
     imgControle: "../assets/experimento/7.png",
     imgExperimental: "../assets/experimento/8.png",
     compreensao: {
-      pergunta: "A conexão à rede de água na região Norte equivale a aproximadamente qual percentual da conexão no Sudeste?",
+      pergunta: "Se considerarmos a conexão à rede de água na região Sudeste como 100%, a da região Norte representa aproximadamente quanto?",
       opcoes: [
         { valor: "a", texto: "aprox. 40%" },
         { valor: "b", texto: "aprox. 50%" },
@@ -158,7 +158,7 @@ const DADOS_GRAFICOS = [
     imgControle: "../assets/experimento/9.png",
     imgExperimental: "../assets/experimento/10.png",
     compreensao: {
-      pergunta: "A população da região Sul equivale a aproximadamente qual percentual da população da região Sudeste?",
+      pergunta: "Se considerarmos a população da região Sudeste como 100%, a da região Sul representa aproximadamente quanto?",
       opcoes: [
         { valor: "a", texto: "aprox. 15%" },
         { valor: "b", texto: "aprox. 35%" },
@@ -183,7 +183,7 @@ const DADOS_GRAFICOS = [
     imgControle: "../assets/experimento/11.png",
     imgExperimental: "../assets/experimento/12.png",
     compreensao: {
-      pergunta: "A população rural da região Norte equivale a aproximadamente qual percentual da população rural do Sudeste?",
+      pergunta: "Se considerarmos a população rural da região Sudeste como 100%, a da região Norte representa aproximadamente quanto?",
       opcoes: [
         { valor: "a", texto: "aprox. 40%" },
         { valor: "b", texto: "aprox. 60%" },
@@ -233,7 +233,7 @@ const DADOS_GRAFICOS = [
     imgControle: "../assets/experimento/15.png",
     imgExperimental: "../assets/experimento/16.png",
     compreensao: {
-      pergunta: "O percentual de população com 70 anos ou mais na região Norte equivale a aproximadamente qual percentual do observado no Sudeste?",
+      pergunta: "Se considerarmos o valor de população com 70 anos ou mais na região Sudeste como 100%, o da região Norte representa aproximadamente quanto?",
       opcoes: [
         { valor: "a", texto: "aprox. 4%" },
         { valor: "b", texto: "aprox. 50%" },
