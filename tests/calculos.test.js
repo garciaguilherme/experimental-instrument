@@ -675,6 +675,212 @@ test('Randomização de ordem (50 permutações × one-hot nos 8 tópicos): g{po
   }
 });
 
+test('Mini-VLAT: casos mistos com dízimas (1/3 e 2/3) e arredondamento exato', () => {
+  const exp = carregarScriptExperimento();
+  // 5 acertos + 1 erro 2-opções (-1) + 2 erros 4-opções (-2/3 = -0.6667) + 4 pulos (0) = 3.33
+  const vlatMisto = {
+    vlat1: exp.GABARITO_VLAT.vlat1,     // +1 (2 op)
+    vlat2: exp.GABARITO_VLAT.vlat2,     // +1 (4 op)
+    vlat3: exp.GABARITO_VLAT.vlat3,     // +1 (4 op)
+    vlat4: 'ERRADA',                    // -1 (2 op)
+    vlat5: exp.GABARITO_VLAT.vlat5,     // +1 (4 op)
+    vlat6: 'ERRADA',                    // -1/3 (4 op)
+    vlat7: 'ERRADA',                    // -1/3 (4 op)
+    vlat8: exp.GABARITO_VLAT.vlat8,     // +1 (4 op)
+    vlat9: '', vlat10: '', vlat11: '', vlat12: ''
+  };
+  exp.setEstado({
+    alocacaoGraficos: [],
+    respostas: { numeracia: {}, vlat: vlatMisto, graficos: {} }
+  });
+  const res = exp.calcularEstatisticas();
+  assert.strictEqual(res.acertos_vlat_brutos, 5);
+  assert.strictEqual(res.acertos_vlat, 3.33);
+});
+
+test('Numeracia: bordas de entrada (espaços, zero, negativos e strings vazias)', () => {
+  const exp = carregarScriptExperimento();
+  exp.setEstado({
+    alocacaoGraficos: [],
+    respostas: {
+      numeracia: { num1: ' 30 ', num2: '25.0', num3: '0', num4: '-50' },
+      vlat: {},
+      graficos: {}
+    }
+  });
+  const res = exp.calcularEstatisticas();
+  assert.strictEqual(res.acertos_numeracia, 2); // apenas num1 e num2
+});
+
+test('Tempos: médias ignoram null/NaN e retornam null quando todos ausentes', () => {
+  const exp = carregarScriptExperimento();
+  const aloc = exp.DADOS_GRAFICOS.map((dado, idx) => ({
+    index: idx + 1, id: dado.id, tema: dado.tema,
+    condicao: idx < 4 ? 'com_icones' : 'sem_icones', imgSrc: '', dado
+  }));
+  const graficos = {};
+  // com_icones: 3 tempos válidos (10, 20, 30 -> média 20) + 1 null; mem todos null -> null
+  // sem_icones: 2 tempos válidos (5, 15 -> média 10) + 2 NaN
+  for (let i = 1; i <= 8; i++) {
+    graficos['g' + i] = {
+      compreensao: 'a', memoria: 'a', e1: '3', e2: '3', e3: '3',
+      tempo_comp_seg: i <= 3 ? i * 10 : (i === 4 ? null : (i <= 6 ? (i - 4) * 10 - 5 : NaN)),
+      tempo_mem_seg: i <= 4 ? null : 8
+    };
+  }
+  exp.setEstado({ alocacaoGraficos: aloc, respostas: { numeracia: {}, vlat: {}, graficos } });
+  const res = exp.calcularEstatisticas();
+  assert.strictEqual(res.tempo_comp_medio_com_icones, 20);
+  assert.strictEqual(res.tempo_mem_medio_com_icones, null);
+  assert.strictEqual(res.tempo_comp_medio_sem_icones, 10);
+  assert.strictEqual(res.tempo_mem_medio_sem_icones, 8);
+});
+
+test('Homologação (homologacao/script.js): par sorteado distinto, preferência e Likert único', () => {
+  const homPath = path.join(__dirname, '..', 'homologacao', 'script.js');
+  if (!fs.existsSync(homPath)) return; // caso não exista em clone remoto
+
+  const code = fs.readFileSync(homPath, 'utf8');
+  const sandbox = {
+    console, Date, Math, Set, Number, String, Array, Object, JSON, URLSearchParams,
+    Blob: function () {}, URL: { createObjectURL: () => '', revokeObjectURL: () => {} },
+    localStorage: { setItem: () => {}, getItem: () => null },
+    alert: () => {},
+    window: { addEventListener: () => {}, scrollTo: () => {}, location: { search: '', hash: '' } },
+    document: {
+      getElementById: () => null, querySelectorAll: () => [],
+      getElementsByName: () => [], createElement: () => ({ click: () => {}, appendChild: () => {} })
+    }
+  };
+  vm.createContext(sandbox);
+  vm.runInContext(`
+    ${code}
+    globalThis.__hom = {
+      DADOS_GRAFICOS,
+      gerarAlocacaoGraficos,
+      sortearParPreferencia,
+      calcularEstatisticas,
+      getPar: () => parPreferencia,
+      setEstado(s) {
+        if (s.alocacaoGraficos) alocacaoGraficos = s.alocacaoGraficos;
+        if (s.respostas) respostas = s.respostas;
+      }
+    };
+  `, sandbox);
+  const hom = sandbox.__hom;
+
+  for (let i = 0; i < 20; i++) {
+    hom.gerarAlocacaoGraficos();
+    hom.sortearParPreferencia();
+    const par = hom.getPar();
+    assert.notStrictEqual(par.opcaoA.condicao, par.opcaoB.condicao, 'Opções A e B devem ter condições distintas');
+  }
+
+  hom.setEstado({
+    alocacaoGraficos: [],
+    respostas: {
+      numeracia: {}, vlat: {}, graficos: {},
+      preferencia: {
+        condicao_preferida: 'com_icones',
+        preferiu_condicao_vista_antes: true,
+        e1: '4', e2: '5', e3: '4',
+        tempo_escolha_seg: 3.5,
+        tempo_avaliacao_seg: 7.25
+      }
+    }
+  });
+  const res = hom.calcularEstatisticas();
+  assert.strictEqual(res.preferencia_condicao, 'com_icones');
+  assert.strictEqual(res.preferencia_mesma_condicao_vista_antes, true);
+  assert.strictEqual(res.engajamento_preferido_media, 4.33);
+  assert.strictEqual(res.tempo_escolha_preferencia_seg, 3.5);
+  assert.strictEqual(res.tempo_avaliacao_preferido_seg, 7.25);
+});
+
+test('Fuzzing (200 simulações aleatórias): calcularEstatisticas() e t1..t8 batem com oráculo independente', () => {
+  const exp = carregarScriptExperimento();
+
+  // PRNG determinístico (LCG) para reprodutibilidade
+  let seed = 421337;
+  const rand = () => {
+    seed = (seed * 1664525 + 1013904223) >>> 0;
+    return seed / 4294967296;
+  };
+  const pick = arr => arr[Math.floor(rand() * arr.length)];
+
+  for (let run = 0; run < 200; run++) {
+    const aloc = exp.sortearAlocacaoIntraSujeito();
+    const num = {
+      num1: String(pick([30, 25, 10, ''])),
+      num2: String(pick([25, 20, 50, ''])),
+      num3: String(pick([20, 15, 30, ''])),
+      num4: String(pick([50, 40, 80, '']))
+    };
+    const vlat = {};
+    for (let i = 1; i <= 12; i++) {
+      const k = 'vlat' + i;
+      vlat[k] = pick([exp.GABARITO_VLAT[k], 'ERRADA', '']);
+    }
+    const graficos = {};
+    aloc.forEach((item, idx) => {
+      const g = 'g' + (idx + 1);
+      graficos[g] = {
+        compreensao: pick(['a', 'b', 'c', 'd']),
+        memoria: pick(['a', 'b', 'c']),
+        e1: String(Math.floor(rand() * 5) + 1),
+        e2: String(Math.floor(rand() * 5) + 1),
+        e3: String(Math.floor(rand() * 5) + 1),
+        tempo_comp_seg: Number((1 + rand() * 50).toFixed(2)),
+        tempo_mem_seg: Number((1 + rand() * 40).toFixed(2))
+      };
+    });
+
+    exp.setEstado({
+      participanteId: `ESDI${10000 + run}`,
+      alocacaoGraficos: aloc,
+      respostas: { numeracia: num, vlat, graficos, tempos: {} }
+    });
+    const res = exp.calcularEstatisticas();
+    const { dadosPlanilha } = exp.montarExportacao();
+
+    // Oráculo independente
+    let oNum = 0;
+    if (parseInt(num.num1) === 30) oNum++;
+    if (parseFloat(num.num2) === 25) oNum++;
+    if (parseInt(num.num3) === 20) oNum++;
+    if (parseFloat(num.num4) === 50) oNum++;
+    assert.strictEqual(res.acertos_numeracia, oNum);
+
+    let oVlatBruto = 0, oVlat = 0;
+    for (let i = 1; i <= 12; i++) {
+      const r = (vlat['vlat' + i] || '').trim();
+      if (!r) continue;
+      if (r === exp.GABARITO_VLAT['vlat' + i]) { oVlatBruto++; oVlat += 1; }
+      else { oVlat -= 1 / ((exp.OPCOES_VLAT['vlat' + i] || 4) - 1); }
+    }
+    assert.strictEqual(res.acertos_vlat_brutos, oVlatBruto);
+    assert.strictEqual(res.acertos_vlat, Number(oVlat.toFixed(2)));
+
+    // Invariante de conservação: soma de t1..t8 por condição == resumo_desempenho
+    let sumCompIc = 0, sumCompSem = 0, sumMemIc = 0, sumMemSem = 0;
+    for (let tid = 1; tid <= 8; tid++) {
+      if (dadosPlanilha[`t${tid}_condicao`] === 'com_icones') {
+        sumCompIc += dadosPlanilha[`t${tid}_comp`];
+        sumMemIc += dadosPlanilha[`t${tid}_mem`];
+      } else {
+        sumCompSem += dadosPlanilha[`t${tid}_comp`];
+        sumMemSem += dadosPlanilha[`t${tid}_mem`];
+      }
+    }
+    assert.strictEqual(res.comp_com_icones_acertos, sumCompIc);
+    assert.strictEqual(res.comp_sem_icones_acertos, sumCompSem);
+    assert.strictEqual(res.mem_com_icones_acertos, sumMemIc);
+    assert.strictEqual(res.mem_sem_icones_acertos, sumMemSem);
+    assert.ok(sumCompIc + sumCompSem >= 0 && sumCompIc + sumCompSem <= 8);
+    assert.ok(sumMemIc + sumMemSem >= 0 && sumMemIc + sumMemSem <= 8);
+  }
+});
+
 // -------------------------
 // Executor
 // -------------------------
