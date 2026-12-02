@@ -2,6 +2,12 @@
 
 Todas as alterações relevantes do instrumento experimental são documentadas neste arquivo, seguindo o padrão [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e [Versionamento Semântico](https://semver.org/lang/pt-BR/).
 
+## [2.0.1] - 2026-12-01
+
+### Corrigido
+- **Questão 10 do Mini-VLAT (`vlat10` — Café em outubro/2019):** alternativa e gabarito ajustados para `$0,69` em conformidade com o valor exato da série desenhada (`$0,6863`).
+- **Eixos do gráfico de área do café (`Grafico_Area_Preco_Cafe.svg`):** incluídos os rótulos `Jan/2018` (em `x = 0`) e `Jan/2019` (no marco de 2019), corrigido o último rótulo de `2020` para `Dez` (Dezembro/2019), padronizado o eixo Y para vírgula (`0,50` a `0,90`) e incluído o título do eixo X (`Mês / Ano`).
+
 ## [2.0.0] - 2026-12-01
 
 Versão revisada após a análise do teste piloto, com ajustes metodológicos para eliminação de efeito teto, correções de gabarito, controle temporal granular, reforço de privacidade e suíte automatizada de validação.

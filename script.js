@@ -60,7 +60,7 @@ const GABARITO_VLAT = {
   vlat7: "$6,1",
   vlat8: "$50,54",
   vlat9: "40,51 Mbps",
-  vlat10: "$0,80",
+  vlat10: "$0,69",
   vlat11: "1 para 2",
   vlat12: "Falso"
 };

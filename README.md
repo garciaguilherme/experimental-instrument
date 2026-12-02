@@ -6,7 +6,7 @@ Instrumento web da pesquisa de mestrado de **Guilherme da Costa Garcia** (ESDI/U
 
 1. **Início**: escolha da instituição (`ESDI` ou `ENCE`) e geração de ID anônimo (`ESDI###` / `ENCE###`).
 2. **Numeracia (Berlin Numeracy Test)**: 4 questões (`0` a `4` pontos).
-3. **Mini-VLAT**: 12 questões com correção para chute (`R - W / (C - 1)`, de `-6` a `12`; questões puladas não descontam).
+3. **Mini-VLAT**: 12 questões com correção para chute (`R - W / (C - 1)`, de `-6` a `12`; opção explícita de pular sem desconto). Na questão 10 (gráfico de área do preço do café em outubro de 2019), a alternativa correta e o gabarito foram ajustados para `$0,69`, em conformidade com o valor exato desenhado no gráfico (`$0,6863`).
 4. **Experimento Principal**: 8 gráficos em ordem aleatória, sendo **4 com ícones** e **4 sem ícones** por participante. Para cada gráfico:
    - Tela de **Compreensão** (gráfico visível).
    - Tela de **Memória + Engajamento** (gráfico oculto, 1 questão de recordação e 3 itens Likert de 1 a 5).

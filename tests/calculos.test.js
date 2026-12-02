@@ -438,9 +438,10 @@ test('Consistência de gabaritos: script.js, index.html e TODOS os 12 SVGs do Mi
   assert.ok(readSvg('Grafico_Barras_Velocidade_Internet.svg').includes('<title>Japão: 40.51 Mbps</title>'));
   assert.strictEqual(exp.GABARITO_VLAT.vlat9, '40,51 Mbps');
 
-  // vlat10: Café Outubro de 2019 (aguardando decisão $0,69 vs $0,71 — checa que existe em index.html)
+  // vlat10: Café Outubro de 2019 (x=607.1739...) => ~$0,69 (valor exato 0.6863 no dataset oficial)
   const mCafe = readSvg('Grafico_Area_Preco_Cafe.svg').match(/L 607\.1739[0-9]* ([0-9.]+)/);
-  assert.ok(mCafe, 'Coordenada de Outubro/2019 presente no SVG do café');
+  const precoOut19 = 0.90 - (parseFloat(mCafe[1]) / 655) * 0.40;
+  assert.strictEqual('$' + precoOut19.toFixed(2).replace('.', ','), exp.GABARITO_VLAT.vlat10);
 
   // vlat11: Razão Isla / Amélia em 2012 (x=354) => ~1 para 2
   const sNomes = readSvg('Area_Empilhada_Nomes_Reino_Unido.svg');
