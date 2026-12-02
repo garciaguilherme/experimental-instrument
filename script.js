@@ -89,13 +89,14 @@ const DADOS_GRAFICOS = [
     imgControle: "assets/experimento/1.png",
     imgExperimental: "assets/experimento/2.png",
     compreensao: {
-      pergunta: "Quais regiões têm uso de bicicleta menor que o Nordeste?",
+      pergunta: "Qual é a diferença aproximada no uso de bicicleta entre a região Norte e a região Sudeste?",
       opcoes: [
-        { valor: "a", texto: "Sudeste" },
-        { valor: "b", texto: "Sudeste, Sul e Centro-Oeste" },
-        { valor: "c", texto: "Sul e Sudeste" }
+        { valor: "a", texto: "aprox. 3%" },
+        { valor: "b", texto: "aprox. 5%" },
+        { valor: "c", texto: "aprox. 6%" },
+        { valor: "d", texto: "aprox. 10%" }
       ],
-      correta: "c"
+      correta: "b"
     },
     memoria: {
       pergunta: "Que região apresentava o maior uso de bicicletas?",
@@ -113,11 +114,12 @@ const DADOS_GRAFICOS = [
     imgControle: "assets/experimento/3.png",
     imgExperimental: "assets/experimento/4.png",
     compreensao: {
-      pergunta: "Quais regiões têm uso de automóveis maior que o Sudeste?",
+      pergunta: "Qual é a diferença aproximada no uso de automóveis entre a região Sul e a região Norte?",
       opcoes: [
-        { valor: "a", texto: "Norte" },
-        { valor: "b", texto: "Sul" },
-        { valor: "c", texto: "Sul e Centro-Oeste" }
+        { valor: "a", texto: "aprox. 5%" },
+        { valor: "b", texto: "aprox. 15%" },
+        { valor: "c", texto: "aprox. 25%" },
+        { valor: "d", texto: "aprox. 50%" }
       ],
       correta: "c"
     },
@@ -137,13 +139,14 @@ const DADOS_GRAFICOS = [
     imgControle: "assets/experimento/5.png",
     imgExperimental: "assets/experimento/6.png",
     compreensao: {
-      pergunta: "Quais regiões têm aproximadamente a mesma arborização que a região Norte?",
+      pergunta: "Qual é a diferença aproximada de arborização entre a região Centro-Oeste e a região Sul?",
       opcoes: [
-        { valor: "a", texto: "Nordeste" },
-        { valor: "b", texto: "Nordeste e Sudeste" },
-        { valor: "c", texto: "Sudeste e Sul" }
+        { valor: "a", texto: "aprox. 1%" },
+        { valor: "b", texto: "aprox. 5%" },
+        { valor: "c", texto: "aprox. 10%" },
+        { valor: "d", texto: "aprox. 80%" }
       ],
-      correta: "a"
+      correta: "c"
     },
     memoria: {
       pergunta: "Que regiões apresentavam a mesma arborização que a região Sul?",
@@ -161,11 +164,12 @@ const DADOS_GRAFICOS = [
     imgControle: "assets/experimento/7.png",
     imgExperimental: "assets/experimento/8.png",
     compreensao: {
-      pergunta: "Que regiões têm conexão à rede de água próxima de 80%?",
+      pergunta: "A conexão à rede de água na região Norte equivale a aproximadamente qual percentual da conexão no Sudeste?",
       opcoes: [
-        { valor: "a", texto: "Sudeste" },
-        { valor: "b", texto: "Sul e Centro-Oeste" },
-        { valor: "c", texto: "Sudeste, Sul e Centro-Oeste" }
+        { valor: "a", texto: "aprox. 40%" },
+        { valor: "b", texto: "aprox. 50%" },
+        { valor: "c", texto: "aprox. 60%" },
+        { valor: "d", texto: "aprox. 70%" }
       ],
       correta: "c"
     },
@@ -185,11 +189,12 @@ const DADOS_GRAFICOS = [
     imgControle: "assets/experimento/9.png",
     imgExperimental: "assets/experimento/10.png",
     compreensao: {
-      pergunta: "Quais regiões têm a população maior que 20 milhões?",
+      pergunta: "A população da região Sul equivale a aproximadamente qual percentual da população da região Sudeste?",
       opcoes: [
-        { valor: "a", texto: "Sudeste" },
-        { valor: "b", texto: "Nordeste, sudeste e sul" },
-        { valor: "c", texto: "Norte, Nordeste, Sudeste e Sul" }
+        { valor: "a", texto: "aprox. 15%" },
+        { valor: "b", texto: "aprox. 35%" },
+        { valor: "c", texto: "aprox. 55%" },
+        { valor: "d", texto: "aprox. 75%" }
       ],
       correta: "b"
     },
@@ -209,13 +214,14 @@ const DADOS_GRAFICOS = [
     imgControle: "assets/experimento/11.png",
     imgExperimental: "assets/experimento/12.png",
     compreensao: {
-      pergunta: "Qual a diferença aproximada entre a região com maior população rural e a de menor população rural?",
+      pergunta: "A população rural da região Norte equivale a aproximadamente qual percentual da população rural do Sudeste?",
       opcoes: [
-        { valor: "a", texto: "aprox. 4%" },
-        { valor: "b", texto: "aprox. 20%" },
-        { valor: "c", texto: "aprox. 2%" }
+        { valor: "a", texto: "aprox. 40%" },
+        { valor: "b", texto: "aprox. 60%" },
+        { valor: "c", texto: "aprox. 80%" },
+        { valor: "d", texto: "aprox. 100%" }
       ],
-      correta: "a"
+      correta: "c"
     },
     memoria: {
       pergunta: "Qual o percentual aproximado de população rural da região com mais população rural?",
@@ -233,13 +239,14 @@ const DADOS_GRAFICOS = [
     imgControle: "assets/experimento/13.png",
     imgExperimental: "assets/experimento/14.png",
     compreensao: {
-      pergunta: "Quais regiões têm população urbana maior que 80%?",
+      pergunta: "Qual é a diferença aproximada de população urbana entre a região Sul e a região Nordeste?",
       opcoes: [
-        { valor: "a", texto: "Sudeste" },
-        { valor: "b", texto: "Centro-Oeste e Sudeste" },
-        { valor: "c", texto: "Sul e Centro-oeste" }
+        { valor: "a", texto: "aprox. 2%" },
+        { valor: "b", texto: "aprox. 10%" },
+        { valor: "c", texto: "aprox. 20%" },
+        { valor: "d", texto: "aprox. 30%" }
       ],
-      correta: "a"
+      correta: "b"
     },
     memoria: {
       pergunta: "Qual o percentual aproximado da população urbana das regiões de menor população urbana?",
@@ -257,11 +264,12 @@ const DADOS_GRAFICOS = [
     imgControle: "assets/experimento/15.png",
     imgExperimental: "assets/experimento/16.png",
     compreensao: {
-      pergunta: "Que regiões têm população de 70 anos ou mais menor que 6%?",
+      pergunta: "O percentual de população com 70 anos ou mais na região Norte equivale a aproximadamente qual percentual do observado no Sudeste?",
       opcoes: [
-        { valor: "a", texto: "Norte" },
-        { valor: "b", texto: "Norte e Centro-oeste" },
-        { valor: "c", texto: "Sul e Sudeste" }
+        { valor: "a", texto: "aprox. 4%" },
+        { valor: "b", texto: "aprox. 50%" },
+        { valor: "c", texto: "aprox. 80%" },
+        { valor: "d", texto: "aprox. 95%" }
       ],
       correta: "b"
     },

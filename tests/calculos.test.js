@@ -356,7 +356,7 @@ test('Análise por tópico individual: extrai respostas de json_completo e calcu
             g1: {
               tema: 'Uso de Bicicleta (%)',
               condicao: comIcones ? 'com_icones' : 'sem_icones',
-              compreensao: comIcones ? 'c' : 'a',
+              compreensao: comIcones ? 'b' : 'a',
               memoria: comIcones ? 'c' : 'b',
               e1: comIcones ? '5' : '2',
               e2: comIcones ? '5' : '2',
@@ -461,6 +461,18 @@ test('Consistência de gabaritos: script.js, index.html e TODOS os 12 SVGs do Mi
   const recalc = stats.calcularMiniVlatCorrigido(exp.GABARITO_VLAT);
   assert.strictEqual(recalc.corrigido, 12);
   assert.strictEqual(recalc.brutos, 12);
+
+  // 4. Gabaritos dos 8 gráficos em script.js e painel/stats.js estão 100% sincronizados
+  assert.strictEqual(exp.DADOS_GRAFICOS.length, stats.TOPICOS_GRAFICOS.length);
+  exp.DADOS_GRAFICOS.forEach((g, idx) => {
+    const t = stats.TOPICOS_GRAFICOS[idx];
+    assert.strictEqual(g.id, t.id);
+    assert.strictEqual(g.tema, t.tema);
+    assert.strictEqual(g.compreensao.correta, t.compCorreta, `Divergência compCorreta no tópico ${g.id}`);
+    assert.strictEqual(g.memoria.correta, t.memCorreta, `Divergência memCorreta no tópico ${g.id}`);
+    assert.ok(g.compreensao.opcoes.some(o => o.valor === g.compreensao.correta), `Opção correta ausente na compreensão do tópico ${g.id}`);
+    assert.ok(g.memoria.opcoes.some(o => o.valor === g.memoria.correta), `Opção correta ausente na memória do tópico ${g.id}`);
+  });
 });
 
 test('Tempos por gráfico: calcula médias de tempo de compreensão e memória por condição', () => {
