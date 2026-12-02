@@ -160,10 +160,20 @@ async def executar_um_respondente(browser, sem, run_idx, seed):
 
             mem_radios = page.locator(f'input[name="g{g}_mem"]')
             await mem_radios.nth(rng.randrange(await mem_radios.count())).check()
-            for e_idx in (1, 2, 3):
-                e_radios = page.locator(f'input[name="g{g}_e{e_idx}"]')
-                await e_radios.nth(rng.randrange(await e_radios.count())).check()
             await page.click(f"#btn-g{g}-mem-avancar")
+
+        # Etapa Final 1: Preferência Visual (A vs B)
+        await page.wait_for_selector("#tela-preferencia.ativo")
+        pref_opt = rng.choice(["A", "B"])
+        await page.click(f"#label-pref-{pref_opt}")
+        await page.click("#btn-pref-avancar")
+
+        # Etapa Final 2: Likert único para o gráfico escolhido
+        await page.wait_for_selector("#tela-avaliacao-preferido.ativo")
+        for e_idx in (1, 2, 3):
+            e_radios = page.locator(f'input[name="pref_e{e_idx}"]')
+            await e_radios.nth(rng.randrange(await e_radios.count())).check()
+        await page.click("#btn-aval-pref-avancar")
 
         await page.wait_for_timeout(30)
         post_count_before_final = sum(1 for r in captured if r["method"] == "POST")
@@ -318,7 +328,6 @@ def auditar_resultados(resultados):
             g = jc["respostas"]["graficos"][f"g{idx}"]
             comp_ok = 1 if g["compreensao"] == GABARITO_TOPICOS[tid][0] else 0
             mem_ok = 1 if g["memoria"] == GABARITO_TOPICOS[tid][1] else 0
-            eng = (int(g["e1"]) + int(g["e2"]) + int(g["e3"])) / 3.0
 
             if row.get(f"t{tid}_condicao") != cond:
                 falhas.append(f"Run {res['run']}: t{tid}_condicao divergente")
@@ -334,13 +343,19 @@ def auditar_resultados(resultados):
             if cond == "com_icones":
                 c_ic += comp_ok
                 m_ic += mem_ok
-                e_ic.append(eng)
                 tempos_comp_ic.append(g["tempo_comp_seg"])
             else:
                 c_sem += comp_ok
                 m_sem += mem_ok
-                e_sem.append(eng)
                 tempos_comp_sem.append(g["tempo_comp_seg"])
+
+        pref = jc["respostas"].get("preferencia", {})
+        if not pref.get("opcao_escolhida") or not pref.get("condicao_preferida"):
+            falhas.append(f"Run {res['run']}: preferencia final ausente")
+        if pref.get("opcao_A_condicao") == pref.get("opcao_B_condicao"):
+            falhas.append(f"Run {res['run']}: opcoes A e B com mesma condicao")
+        if not all(pref.get(k) in ("1", "2", "3", "4", "5") for k in ("e1", "e2", "e3")):
+            falhas.append(f"Run {res['run']}: Likert da preferencia invalido")
 
         if (row["comp_icones"], row["comp_sem_icones"], row["mem_icones"], row["mem_sem_icones"]) != (c_ic, c_sem, m_ic, m_sem):
             falhas.append(f"Run {res['run']}: divergência nas somas comp/mem")

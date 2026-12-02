@@ -103,14 +103,9 @@ async def test_fluxo_completo_e_bloqueios(browser):
     await page.click("#btn-g1-mem-avancar")
     assert await page.locator("#tela-memoria1.ativo").is_visible(), "Memoria 1 avancou sem resposta!"
 
-    # Marca memória, mas deixa Likert faltando
+    # Marca memória e avança direto (sem Likert individual nos 8 gráficos)
+    await page.locator(f'#tela-memoria{i} input[name="g{i}_mem"]').first.check() if False else None
     await page.locator('#tela-memoria1 input[name="g1_mem"]').first.check()
-    await page.click("#btn-g1-mem-avancar")
-    assert await page.locator("#tela-memoria1.ativo").is_visible(), "Memoria 1 avancou sem Likert!"
-
-    # Preenche Likert do gráfico 1 e segue até o 8º
-    for e in ("e1", "e2", "e3"):
-        await page.locator(f'#tela-memoria1 input[name="g1_{e}"]').nth(2).check()
     await page.click("#btn-g1-mem-avancar")
 
     prev_prog = w0
@@ -124,9 +119,21 @@ async def test_fluxo_completo_e_bloqueios(browser):
 
         await page.wait_for_selector(f"#tela-memoria{i}.ativo")
         await page.locator(f'#tela-memoria{i} input[name="g{i}_mem"]').first.check()
-        for e in ("e1", "e2", "e3"):
-            await page.locator(f'#tela-memoria{i} input[name="g{i}_{e}"]').nth(2).check()
         await page.click(f"#btn-g{i}-mem-avancar")
+
+    # 5b. Etapa Final: Preferência Visual (bloqueio sem escolha -> escolha A -> Avaliação Likert única)
+    await page.wait_for_selector("#tela-preferencia.ativo")
+    await page.click("#btn-pref-avancar")
+    assert await page.locator("#tela-preferencia.ativo").is_visible(), "Preferencia avancou sem escolha!"
+    await page.click("#label-pref-A")
+    await page.click("#btn-pref-avancar")
+
+    await page.wait_for_selector("#tela-avaliacao-preferido.ativo")
+    await page.click("#btn-aval-pref-avancar")
+    assert await page.locator("#tela-avaliacao-preferido.ativo").is_visible(), "Avaliacao avancou sem Likert!"
+    for e in ("e1", "e2", "e3"):
+        await page.locator(f'#tela-avaliacao-preferido input[name="pref_{e}"]').nth(2).check()
+    await page.click("#btn-aval-pref-avancar")
 
     # 6. Tela final: progresso 100%, POST automático, duplo clique protegido
     await page.wait_for_selector("#tela-final.ativo")

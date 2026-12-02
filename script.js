@@ -164,7 +164,7 @@ const DADOS_GRAFICOS = [
     imgControle: "assets/experimento/7.png",
     imgExperimental: "assets/experimento/8.png",
     compreensao: {
-      pergunta: "A conexão à rede de água na região Norte equivale a aproximadamente qual percentual da conexão no Sudeste?",
+      pergunta: "Se considerarmos a conexão à rede de água na região Sudeste como 100%, a da região Norte representa aproximadamente quanto?",
       opcoes: [
         { valor: "a", texto: "aprox. 25%" },
         { valor: "b", texto: "aprox. 45%" },
@@ -189,7 +189,7 @@ const DADOS_GRAFICOS = [
     imgControle: "assets/experimento/9.png",
     imgExperimental: "assets/experimento/10.png",
     compreensao: {
-      pergunta: "A população da região Sul equivale a aproximadamente qual percentual da população da região Sudeste?",
+      pergunta: "Se considerarmos a população da região Sudeste como 100%, a da região Sul representa aproximadamente quanto?",
       opcoes: [
         { valor: "a", texto: "aprox. 15%" },
         { valor: "b", texto: "aprox. 35%" },
@@ -214,7 +214,7 @@ const DADOS_GRAFICOS = [
     imgControle: "assets/experimento/11.png",
     imgExperimental: "assets/experimento/12.png",
     compreensao: {
-      pergunta: "A população rural da região Sudeste equivale a aproximadamente qual percentual da população rural do Nordeste?",
+      pergunta: "Se considerarmos a população rural da região Nordeste como 100%, a da região Sudeste representa aproximadamente quanto?",
       opcoes: [
         { valor: "a", texto: "aprox. 10%" },
         { valor: "b", texto: "aprox. 25%" },
@@ -264,7 +264,7 @@ const DADOS_GRAFICOS = [
     imgControle: "assets/experimento/15.png",
     imgExperimental: "assets/experimento/16.png",
     compreensao: {
-      pergunta: "O percentual de população com 70 anos ou mais na região Norte equivale a aproximadamente qual percentual do observado no Sudeste?",
+      pergunta: "Se considerarmos o valor de população com 70 anos ou mais na região Sudeste como 100%, o da região Norte representa aproximadamente quanto?",
       opcoes: [
         { valor: "a", texto: "aprox. 4%" },
         { valor: "b", texto: "aprox. 50%" },
@@ -291,12 +291,14 @@ const DADOS_GRAFICOS = [
 let participanteId = "";
 let instituicao = "ESDI";
 let alocacaoGraficos = []; // [{ id, tema, condicao, imgSrc, dado }]
+let parPreferencia = null;
 let respostas = {
   id_participante: "",
   instituicao: "",
   numeracia: {},
   vlat: {},
   graficos: {},
+  preferencia: {},
   tempos: {},
   emailFinal: ""
 };
@@ -343,9 +345,66 @@ function sortearAlocacaoIntraSujeito() {
   });
 }
 
+function sortearParPreferencia() {
+  if (!alocacaoGraficos || alocacaoGraficos.length === 0) return;
+  const escolhido = alocacaoGraficos[Math.floor(Math.random() * alocacaoGraficos.length)];
+  const iconesNaEsquerda = Math.random() < 0.5;
+
+  const opcaoA = iconesNaEsquerda
+    ? { letra: "A", condicao: "com_icones", imgSrc: escolhido.dado.imgExperimental }
+    : { letra: "A", condicao: "sem_icones", imgSrc: escolhido.dado.imgControle };
+
+  const opcaoB = iconesNaEsquerda
+    ? { letra: "B", condicao: "sem_icones", imgSrc: escolhido.dado.imgControle }
+    : { letra: "B", condicao: "com_icones", imgSrc: escolhido.dado.imgExperimental };
+
+  parPreferencia = {
+    id_topico: escolhido.id,
+    tema: escolhido.tema,
+    ordem_vista_anteriormente: escolhido.index,
+    condicao_vista_anteriormente: escolhido.condicao,
+    opcaoA,
+    opcaoB
+  };
+
+  renderizarTelaPreferencia();
+}
+
+function renderizarTelaPreferencia() {
+  if (!parPreferencia) return;
+  const pill = document.getElementById("preferencia-tema-pill");
+  const imgA = document.getElementById("img-pref-A");
+  const imgB = document.getElementById("img-pref-B");
+
+  if (pill) pill.textContent = `Tema: ${parPreferencia.tema}`;
+  if (imgA) {
+    imgA.src = parPreferencia.opcaoA.imgSrc;
+    imgA.alt = `Gráfico A — ${parPreferencia.tema}`;
+  }
+  if (imgB) {
+    imgB.src = parPreferencia.opcaoB.imgSrc;
+    imgB.alt = `Gráfico B — ${parPreferencia.tema}`;
+  }
+}
+
+function prepararTelaAvaliacaoPreferido(letraEscolhida) {
+  if (!parPreferencia) return;
+  const opcao = letraEscolhida === "B" ? parPreferencia.opcaoB : parPreferencia.opcaoA;
+  const rotulo = document.getElementById("escolhido-rotulo");
+  const temaEl = document.getElementById("escolhido-tema");
+  const imgEl = document.getElementById("img-grafico-escolhido");
+
+  if (rotulo) rotulo.textContent = `Gráfico selecionado: Opção ${opcao.letra}`;
+  if (temaEl) temaEl.textContent = parPreferencia.tema;
+  if (imgEl) {
+    imgEl.src = opcao.imgSrc;
+    imgEl.alt = `Gráfico escolhido (Opção ${opcao.letra}) — ${parPreferencia.tema}`;
+  }
+}
+
 // ================================
 // GERAÇÃO DINÂMICA DAS TELAS DE GRÁFICOS
-// (Tela de Compreensão com imagem + Tela de Memória e Engajamento sem imagem)
+// (Tela de Compreensão com imagem + Tela de Memória sem imagem)
 // ================================
 function gerarTelasGraficos() {
   const container = document.getElementById('graficos-container');
@@ -354,6 +413,7 @@ function gerarTelasGraficos() {
   if (alocacaoGraficos.length === 0) {
     alocacaoGraficos = sortearAlocacaoIntraSujeito();
   }
+  sortearParPreferencia();
 
   let html = "";
 
@@ -409,62 +469,19 @@ function gerarTelasGraficos() {
     });
 
     html += `
-    <!-- GRÁFICO ${num}: ETAPA DE RECORDAÇÃO E ENGAJAMENTO -->
-    <section id="tela-memoria${num}" class="tela" aria-label="Gráfico ${num} - Recordação e Avaliação">
+    <!-- GRÁFICO ${num}: ETAPA DE RECORDAÇÃO (SOMENTE MEMÓRIA) -->
+    <section id="tela-memoria${num}" class="tela" aria-label="Gráfico ${num} - Recordação">
       <div class="conteudo">
         <div class="grafico-header">
           <h2>Gráfico ${num} de ${NUM_GRAFICOS}: ${dado.tema}</h2>
           <div class="instrucoes-memoria">
-            Responda às questões abaixo com base no gráfico que você acabou de visualizar na tela anterior.
+            Responda à questão abaixo com base no gráfico que você acabou de visualizar na tela anterior.
           </div>
         </div>
 
         <div class="pergunta-card">
           <p><strong>${dado.memoria.pergunta}</strong></p>
           ${opcoesMemHtml}
-        </div>
-
-        <hr style="margin: 30px 0;">
-        <h3 style="margin-bottom: 5px;">Avaliação da Visualização</h3>
-        <p style="color:#475569; margin-bottom: 20px;">Indique seu nível de concordância de 1 (Discordo totalmente) a 5 (Concordo totalmente):</p>
-
-        <div class="pergunta-card">
-          <p>1) O gráfico me deixou curioso(a) para saber mais sobre o tema.</p>
-          <div class="likert-container">
-            <span class="likert-extremo">Discordo</span>
-            <label class="radio-label"><input type="radio" name="g${num}_e1" value="1" required /> 1</label>
-            <label class="radio-label"><input type="radio" name="g${num}_e1" value="2" /> 2</label>
-            <label class="radio-label"><input type="radio" name="g${num}_e1" value="3" /> 3</label>
-            <label class="radio-label"><input type="radio" name="g${num}_e1" value="4" /> 4</label>
-            <label class="radio-label"><input type="radio" name="g${num}_e1" value="5" /> 5</label>
-            <span class="likert-extremo">Concordo</span>
-          </div>
-        </div>
-
-        <div class="pergunta-card">
-          <p>2) O gráfico despertou meu interesse pelo assunto apresentado.</p>
-          <div class="likert-container">
-            <span class="likert-extremo">Discordo</span>
-            <label class="radio-label"><input type="radio" name="g${num}_e2" value="1" required /> 1</label>
-            <label class="radio-label"><input type="radio" name="g${num}_e2" value="2" /> 2</label>
-            <label class="radio-label"><input type="radio" name="g${num}_e2" value="3" /> 3</label>
-            <label class="radio-label"><input type="radio" name="g${num}_e2" value="4" /> 4</label>
-            <label class="radio-label"><input type="radio" name="g${num}_e2" value="5" /> 5</label>
-            <span class="likert-extremo">Concordo</span>
-          </div>
-        </div>
-
-        <div class="pergunta-card">
-          <p>3) Gostaria de ver mais visualizações como essa em outras situações.</p>
-          <div class="likert-container">
-            <span class="likert-extremo">Discordo</span>
-            <label class="radio-label"><input type="radio" name="g${num}_e3" value="1" required /> 1</label>
-            <label class="radio-label"><input type="radio" name="g${num}_e3" value="2" /> 2</label>
-            <label class="radio-label"><input type="radio" name="g${num}_e3" value="3" /> 3</label>
-            <label class="radio-label"><input type="radio" name="g${num}_e3" value="4" /> 4</label>
-            <label class="radio-label"><input type="radio" name="g${num}_e3" value="5" /> 5</label>
-            <span class="likert-extremo">Concordo</span>
-          </div>
         </div>
 
         <button type="button" id="btn-g${num}-mem-avancar" class="btn-primary btn-avancar-mem" data-id="${num}">
@@ -507,10 +524,15 @@ const ORDEM_TELAS = [
   "tela-memoria7",
   "tela-grafico8",
   "tela-memoria8",
+  "tela-preferencia",
+  "tela-avaliacao-preferido",
   "tela-final"
 ];
 
 function mostrarTela(idTela) {
+  if (idTela === "tela-avaliacao-preferido" && !(respostas.preferencia && respostas.preferencia.opcao_escolhida)) {
+    prepararTelaAvaliacaoPreferido("A");
+  }
   document.querySelectorAll('.tela').forEach(t => t.classList.remove('ativo'));
   const tela = document.getElementById(idTela);
   if (tela) {
@@ -632,6 +654,13 @@ function calcularEstatisticas() {
   const mediaArr = arr => arr.length ? Number((arr.reduce((a, b) => a + b, 0) / arr.length).toFixed(2)) : null;
   const mediaLikertIcones = likertIcones.length ? (likertIcones.reduce((a, b) => a + b, 0) / likertIcones.length) : 0;
   const mediaLikertSemIcones = likertSemIcones.length ? (likertSemIcones.reduce((a, b) => a + b, 0) / likertSemIcones.length) : 0;
+  const pref = respostas.preferencia || {};
+  const pe1 = parseInt(pref.e1, 10);
+  const pe2 = parseInt(pref.e2, 10);
+  const pe3 = parseInt(pref.e3, 10);
+  const engajamentoPreferido = (Number.isFinite(pe1) && Number.isFinite(pe2) && Number.isFinite(pe3))
+    ? Number(((pe1 + pe2 + pe3) / 3).toFixed(2))
+    : null;
 
   return {
     acertos_numeracia: acertosNumeracia,
@@ -646,7 +675,14 @@ function calcularEstatisticas() {
     tempo_comp_medio_com_icones: mediaArr(tempoCompIcones),
     tempo_comp_medio_sem_icones: mediaArr(tempoCompSemIcones),
     tempo_mem_medio_com_icones: mediaArr(tempoMemIcones),
-    tempo_mem_medio_sem_icones: mediaArr(tempoMemSemIcones)
+    tempo_mem_medio_sem_icones: mediaArr(tempoMemSemIcones),
+    preferencia_condicao: pref.condicao_preferida || null,
+    preferencia_mesma_condicao_vista_antes: typeof pref.preferiu_condicao_vista_antes === "boolean"
+      ? pref.preferiu_condicao_vista_antes
+      : null,
+    engajamento_preferido_media: engajamentoPreferido,
+    tempo_escolha_preferencia_seg: typeof pref.tempo_escolha_seg === "number" ? pref.tempo_escolha_seg : null,
+    tempo_avaliacao_preferido_seg: typeof pref.tempo_avaliacao_seg === "number" ? pref.tempo_avaliacao_seg : null
   };
 }
 
@@ -794,44 +830,116 @@ function conectarBotoesGraficos() {
     });
   });
 
-  // Botões de avanço da Recordação e Avaliação (Tela B -> Gráfico seguinte ou Tela Final)
+  // Botões de avanço da Recordação (Tela B -> Gráfico seguinte ou Etapa de Preferência)
   document.querySelectorAll('.btn-avancar-mem').forEach(btn => {
     btn.addEventListener('click', (e) => {
       const id = parseInt(e.target.getAttribute('data-id'));
       const mem = getRadioValue(`g${id}_mem`);
-      const e1 = getRadioValue(`g${id}_e1`);
-      const e2 = getRadioValue(`g${id}_e2`);
-      const e3 = getRadioValue(`g${id}_e3`);
 
       if (!mem) {
         alert("Por favor, responda à pergunta de recordação (memória) antes de prosseguir.");
         return;
       }
-      if (!e1 || !e2 || !e3) {
-        alert("Por favor, responda a todas as 3 perguntas de avaliação da visualização.");
-        return;
-      }
 
       respostas.graficos[`g${id}`].memoria = mem;
-      respostas.graficos[`g${id}`].e1 = e1;
-      respostas.graficos[`g${id}`].e2 = e2;
-      respostas.graficos[`g${id}`].e3 = e3;
       respostas.graficos[`g${id}`].tempo_mem_seg = obterTempoTela();
       salvarLocalStorage();
 
       if (id < NUM_GRAFICOS) {
         mostrarTela(`tela-grafico${id + 1}`);
       } else {
-        // Exibir ID do participante na tela final e enviar dados imediatamente
-        const badgeElem = document.getElementById('id-participante-display');
-        if (badgeElem) {
-          badgeElem.textContent = participanteId;
-        }
-        enviarParaSheetDB();
-        mostrarTela('tela-final');
+        mostrarTela('tela-preferencia');
       }
     });
   });
+}
+
+function conectarEtapaPreferencia() {
+  const radiosPref = document.querySelectorAll('input[name="pref_escolha"]');
+  const cardA = document.getElementById("card-pref-A");
+  const cardB = document.getElementById("card-pref-B");
+  const labelA = document.getElementById("label-pref-A");
+  const labelB = document.getElementById("label-pref-B");
+
+  function sincronizarSelecaoPref() {
+    const val = getRadioValue("pref_escolha");
+    if (cardA) cardA.classList.toggle("selecionado", val === "A");
+    if (cardB) cardB.classList.toggle("selecionado", val === "B");
+    if (labelA) labelA.classList.toggle("selecionado", val === "A");
+    if (labelB) labelB.classList.toggle("selecionado", val === "B");
+  }
+
+  radiosPref.forEach(radio => {
+    radio.addEventListener("change", sincronizarSelecaoPref);
+  });
+
+  [cardA, cardB].forEach(card => {
+    if (!card) return;
+    card.addEventListener("click", () => {
+      const opt = card.getAttribute("data-opcao");
+      const radio = document.getElementById(`radio-pref-${opt}`);
+      if (radio) {
+        radio.checked = true;
+        sincronizarSelecaoPref();
+      }
+    });
+  });
+
+  const btnPrefAvancar = document.getElementById("btn-pref-avancar");
+  if (btnPrefAvancar) {
+    btnPrefAvancar.addEventListener("click", () => {
+      const escolha = getRadioValue("pref_escolha");
+      if (!escolha) {
+        alert("Por favor, escolha qual dos dois gráficos você prefere (Gráfico A ou Gráfico B) antes de avançar.");
+        return;
+      }
+
+      const opcaoObj = escolha === "B" ? parPreferencia.opcaoB : parPreferencia.opcaoA;
+      respostas.preferencia = {
+        id_topico: parPreferencia.id_topico,
+        tema: parPreferencia.tema,
+        ordem_vista_anteriormente: parPreferencia.ordem_vista_anteriormente,
+        condicao_vista_anteriormente: parPreferencia.condicao_vista_anteriormente,
+        opcao_A_condicao: parPreferencia.opcaoA.condicao,
+        opcao_B_condicao: parPreferencia.opcaoB.condicao,
+        opcao_escolhida: escolha,
+        condicao_preferida: opcaoObj.condicao,
+        preferiu_condicao_vista_antes: opcaoObj.condicao === parPreferencia.condicao_vista_anteriormente,
+        tempo_escolha_seg: obterTempoTela()
+      };
+      salvarLocalStorage();
+
+      prepararTelaAvaliacaoPreferido(escolha);
+      mostrarTela("tela-avaliacao-preferido");
+    });
+  }
+
+  const btnAvalAvancar = document.getElementById("btn-aval-pref-avancar");
+  if (btnAvalAvancar) {
+    btnAvalAvancar.addEventListener("click", () => {
+      const e1 = getRadioValue("pref_e1");
+      const e2 = getRadioValue("pref_e2");
+      const e3 = getRadioValue("pref_e3");
+
+      if (!e1 || !e2 || !e3) {
+        alert("Por favor, responda a todas as 3 perguntas de avaliação do gráfico selecionado.");
+        return;
+      }
+
+      respostas.preferencia.e1 = e1;
+      respostas.preferencia.e2 = e2;
+      respostas.preferencia.e3 = e3;
+      respostas.preferencia.tempo_avaliacao_seg = obterTempoTela();
+      salvarLocalStorage();
+
+      const badgeElem = document.getElementById('id-participante-display');
+      if (badgeElem) {
+        badgeElem.textContent = participanteId;
+      }
+      enviarParaSheetDB();
+      mostrarTela('tela-final');
+    });
+  }
 }
 
 // ================================
@@ -855,8 +963,9 @@ function atualizarMenuDebug() {
 // INICIALIZAÇÃO E EVENTOS GERAIS
 // ================================
 window.addEventListener('DOMContentLoaded', () => {
-  // Gerar telas dos gráficos
+  // Gerar telas dos gráficos e conectar etapa final de preferência
   gerarTelasGraficos();
+  conectarEtapaPreferencia();
 
   // Iniciar na tela especificada na URL (ou na primeira tela)
   const urlParams = new URLSearchParams(window.location.search);

@@ -279,7 +279,8 @@
         <p style="margin-bottom: 8px;"><strong>Como funcionará esta etapa:</strong></p>
         <ul style="margin-left: 20px; line-height: 1.7; color: #334155;">
           <li><strong>1. Gráfico e Compreensão:</strong> Você verá o gráfico e responderá a uma questão de compreensão da informação visualizada.</li>
-          <li><strong>2. Recordação e Avaliação:</strong> Ao avançar, em uma tela seguinte sem o gráfico, você responderá a uma pergunta de memória sobre os dados que acabou de ver e avaliará seu engajamento com aquela visualização.</li>
+          <li><strong>2. Recordação (Memória):</strong> Ao avançar, em uma tela seguinte sem o gráfico, você responderá a uma pergunta de memória sobre os dados que acabou de ver.</li>
+          <li><strong>3. Escolha e Avaliação Final:</strong> Ao término dos 8 gráficos, você escolherá qual versão prefere entre duas apresentações de um mesmo gráfico e responderá a uma breve avaliação apenas sobre a opção escolhida.</li>
         </ul>
       </div>
 
@@ -290,6 +291,116 @@
   <div id="graficos-container">
     <!-- Os 8 gráficos serão injetados via script.js -->
   </div>
+
+  <!-- ===================== ETAPA FINAL 1: ESCOLHA DE PREFERÊNCIA ===================== -->
+  <section id="tela-preferencia" class="tela" aria-label="Escolha Final - Preferência de Gráfico">
+    <div class="conteudo">
+      <div class="preferencia-topo">
+        <div class="preferencia-topo-titulo">
+          <h2>Etapa Final — Preferência Visual</h2>
+          <span id="preferencia-tema-pill" class="preferencia-tema-pill">Tema sorteado</span>
+        </div>
+        <p class="preferencia-subtitulo">
+          Compare as duas versões abaixo e selecione <strong>qual gráfico você prefere</strong>:
+        </p>
+      </div>
+
+      <div class="preferencia-grid">
+        <div class="preferencia-coluna">
+          <div class="preferencia-img-card" id="card-pref-A" data-opcao="A">
+            <span class="pref-tag-canto" aria-hidden="true">A</span>
+            <img id="img-pref-A" src="" alt="Gráfico A — visualização do tema sorteado" class="preferencia-img" />
+          </div>
+        </div>
+
+        <div class="preferencia-coluna">
+          <div class="preferencia-img-card" id="card-pref-B" data-opcao="B">
+            <span class="pref-tag-canto" aria-hidden="true">B</span>
+            <img id="img-pref-B" src="" alt="Gráfico B — visualização do tema sorteado" class="preferencia-img" />
+          </div>
+        </div>
+      </div>
+
+      <div class="preferencia-opcoes-barra" role="radiogroup" aria-label="Escolha qual dos dois gráficos você prefere">
+        <label class="pref-opcao-btn" id="label-pref-A" for="radio-pref-A">
+          <input type="radio" id="radio-pref-A" name="pref_escolha" value="A" />
+          <span>Prefiro o <strong>Gráfico A</strong></span>
+        </label>
+
+        <label class="pref-opcao-btn" id="label-pref-B" for="radio-pref-B">
+          <input type="radio" id="radio-pref-B" name="pref_escolha" value="B" />
+          <span>Prefiro o <strong>Gráfico B</strong></span>
+        </label>
+      </div>
+
+      <button type="button" id="btn-pref-avancar" class="btn-primary btn-pref-avancar">Avançar para Avaliação</button>
+    </div>
+  </section>
+
+  <!-- ===================== ETAPA FINAL 2: LIKERT DO GRÁFICO SELECIONADO ===================== -->
+  <section id="tela-avaliacao-preferido" class="tela" aria-label="Avaliação do Gráfico Selecionado">
+    <div class="conteudo">
+      <div class="grafico-header">
+        <h2>Avaliação do Gráfico Selecionado</h2>
+        <p class="instrucoes" style="margin-bottom: 14px;">
+          Responda às 3 afirmações abaixo pensando <strong>apenas no gráfico que você acabou de escolher</strong>.
+        </p>
+      </div>
+
+      <div class="escolhido-cabecalho">
+        <span id="escolhido-rotulo">Gráfico selecionado: Opção —</span>
+        <span id="escolhido-tema" style="font-weight: 500;">—</span>
+      </div>
+
+      <div class="grafico-experimento-container">
+        <img id="img-grafico-escolhido" src="" alt="Gráfico escolhido pelo participante" class="grafico-experimento" />
+      </div>
+
+      <h3 style="margin-bottom: 6px;">Avaliação da Visualização</h3>
+      <p style="color: #334155; margin-bottom: 18px;">Indique seu nível de concordância de 1 (Discordo totalmente) a 5 (Concordo totalmente):</p>
+
+      <div class="pergunta-card">
+        <p>1) O gráfico me deixou curioso(a) para saber mais sobre o tema.</p>
+        <div class="likert-container">
+          <span class="likert-extremo">Discordo</span>
+          <label class="radio-label"><input type="radio" name="pref_e1" value="1" required /> 1</label>
+          <label class="radio-label"><input type="radio" name="pref_e1" value="2" required /> 2</label>
+          <label class="radio-label"><input type="radio" name="pref_e1" value="3" required /> 3</label>
+          <label class="radio-label"><input type="radio" name="pref_e1" value="4" required /> 4</label>
+          <label class="radio-label"><input type="radio" name="pref_e1" value="5" required /> 5</label>
+          <span class="likert-extremo">Concordo</span>
+        </div>
+      </div>
+
+      <div class="pergunta-card">
+        <p>2) O gráfico despertou meu interesse pelo assunto apresentado.</p>
+        <div class="likert-container">
+          <span class="likert-extremo">Discordo</span>
+          <label class="radio-label"><input type="radio" name="pref_e2" value="1" required /> 1</label>
+          <label class="radio-label"><input type="radio" name="pref_e2" value="2" required /> 2</label>
+          <label class="radio-label"><input type="radio" name="pref_e2" value="3" required /> 3</label>
+          <label class="radio-label"><input type="radio" name="pref_e2" value="4" required /> 4</label>
+          <label class="radio-label"><input type="radio" name="pref_e2" value="5" required /> 5</label>
+          <span class="likert-extremo">Concordo</span>
+        </div>
+      </div>
+
+      <div class="pergunta-card">
+        <p>3) Gostaria de ver mais visualizações como essa em outras situações.</p>
+        <div class="likert-container">
+          <span class="likert-extremo">Discordo</span>
+          <label class="radio-label"><input type="radio" name="pref_e3" value="1" required /> 1</label>
+          <label class="radio-label"><input type="radio" name="pref_e3" value="2" required /> 2</label>
+          <label class="radio-label"><input type="radio" name="pref_e3" value="3" required /> 3</label>
+          <label class="radio-label"><input type="radio" name="pref_e3" value="4" required /> 4</label>
+          <label class="radio-label"><input type="radio" name="pref_e3" value="5" required /> 5</label>
+          <span class="likert-extremo">Concordo</span>
+        </div>
+      </div>
+
+      <button type="button" id="btn-aval-pref-avancar" class="btn-primary">Concluir Experimento</button>
+    </div>
+  </section>
 
   <!-- ===================== TELA FINAL ===================== -->
   <section id="tela-final" class="tela" aria-label="Tela Final">

@@ -550,3 +550,212 @@ h1, h2, h3 {
   transform: translateY(0);
   pointer-events: auto;
 }
+
+/* ==========================================
+   ETAPA FINAL: PREFERÊNCIA VISUAL + AVALIAÇÃO ÚNICA
+   ========================================== */
+#tela-preferencia {
+  padding: 16px 14px 24px 14px;
+}
+
+#tela-preferencia .conteudo {
+  max-width: 1380px;
+  padding: 20px 24px 22px 24px;
+}
+
+#tela-avaliacao-preferido .conteudo {
+  max-width: 980px;
+}
+
+.preferencia-topo {
+  margin-bottom: 12px;
+}
+
+.preferencia-topo-titulo {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-bottom: 4px;
+}
+
+.preferencia-topo-titulo h2 {
+  margin-bottom: 0;
+  font-size: clamp(1.18rem, 1.4vw + 0.75rem, 1.45rem);
+}
+
+.preferencia-subtitulo {
+  color: #334155;
+  font-size: 0.96rem;
+  margin: 0;
+  max-width: none;
+}
+
+.preferencia-tema-pill {
+  display: inline-block;
+  padding: 4px 12px;
+  border-radius: 999px;
+  background-color: #e2e8f0;
+  color: #0f172a;
+  font-size: 0.88rem;
+  font-weight: 600;
+}
+
+.preferencia-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+  margin: 0 0 14px 0;
+}
+
+.preferencia-coluna {
+  min-width: 0;
+}
+
+.preferencia-img-card {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 6 / 5;
+  background: #ffffff;
+  border: 2px solid #cbd5e1;
+  border-radius: 10px;
+  overflow: hidden;
+  cursor: pointer;
+  transition: border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.preferencia-img-card:hover {
+  border-color: #64748b;
+}
+
+.preferencia-img-card.selecionado {
+  border-color: #1d4ed8;
+  box-shadow: 0 0 0 3px rgba(29, 78, 216, 0.2);
+}
+
+.pref-tag-canto {
+  position: absolute;
+  top: 10px;
+  left: 10px;
+  z-index: 2;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 30px;
+  height: 30px;
+  border-radius: 8px;
+  background-color: #0f172a;
+  color: #ffffff;
+  font-size: 0.95rem;
+  font-weight: 700;
+  box-shadow: 0 2px 6px rgba(15, 23, 42, 0.2);
+}
+
+.preferencia-img-card.selecionado .pref-tag-canto {
+  background-color: #1d4ed8;
+}
+
+.preferencia-img {
+  width: 100%;
+  height: 100%;
+  display: block;
+  object-fit: cover;
+  object-position: center;
+}
+
+.preferencia-opcoes-barra {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+  margin-bottom: 14px;
+}
+
+.pref-opcao-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  padding: 12px 16px;
+  margin-bottom: 0;
+  background: #ffffff;
+  border: 2px solid #cbd5e1;
+  border-radius: 8px;
+  color: #0f172a;
+  font-size: 1rem;
+  font-weight: 500;
+  cursor: pointer;
+  transition: border-color 0.2s ease, background-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.pref-opcao-btn:hover {
+  border-color: #64748b;
+  background: #f8fafc;
+}
+
+.pref-opcao-btn:focus-within {
+  outline: 3px solid #1d4ed8;
+  outline-offset: 2px;
+}
+
+.pref-opcao-btn.selecionado {
+  border-color: #1d4ed8;
+  background-color: #eff6ff;
+  color: #1e3a8a;
+  box-shadow: 0 0 0 2px rgba(29, 78, 216, 0.14);
+}
+
+.pref-opcao-btn input[type="radio"] {
+  width: 19px;
+  height: 19px;
+  margin: 0;
+  accent-color: #1d4ed8;
+  cursor: pointer;
+}
+
+.btn-pref-avancar {
+  margin-top: 2px;
+}
+
+.escolhido-cabecalho {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px;
+  padding: 12px 16px;
+  margin-bottom: 14px;
+  border-radius: 8px;
+  background-color: #eff6ff;
+  border-left: 4px solid #1d4ed8;
+  color: #1e3a8a;
+  font-weight: 600;
+}
+
+#tela-avaliacao-preferido .grafico-experimento-container {
+  padding: 0;
+  overflow: hidden;
+  max-width: 720px;
+  margin: 12px auto 22px auto;
+  aspect-ratio: 6 / 5;
+  background: #ffffff;
+}
+
+#img-grafico-escolhido {
+  width: 100%;
+  height: 100%;
+  max-height: none;
+  object-fit: cover;
+  object-position: center;
+}
+
+@media (max-width: 860px) {
+  #tela-preferencia .conteudo {
+    padding: 20px 16px;
+  }
+
+  .preferencia-grid,
+  .preferencia-opcoes-barra {
+    grid-template-columns: 1fr;
+  }
+}
