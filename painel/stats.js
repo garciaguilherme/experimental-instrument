@@ -38,7 +38,7 @@
     { id: 3, tema: 'Arborização (%)', compCorreta: 'c', memCorreta: 'b' },
     { id: 4, tema: 'Conexão à rede de água (%)', compCorreta: 'c', memCorreta: 'c' },
     { id: 5, tema: 'População por região', compCorreta: 'b', memCorreta: 'a' },
-    { id: 6, tema: 'População rural por região (%)', compCorreta: 'c', memCorreta: 'b' },
+    { id: 6, tema: 'População rural por região (%)', compCorreta: 'b', memCorreta: 'b' },
     { id: 7, tema: 'População urbana por região (%)', compCorreta: 'b', memCorreta: 'c' },
     { id: 8, tema: 'População de 70 anos ou mais (%)', compCorreta: 'b', memCorreta: 'c' }
   ];

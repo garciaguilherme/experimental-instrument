@@ -2,6 +2,19 @@
 
 Todas as alterações relevantes do instrumento experimental são documentadas neste arquivo, seguindo o padrão [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e [Versionamento Semântico](https://semver.org/lang/pt-BR/).
 
+## [2.0.2] - 2026-12-01
+
+### Corrigido
+- **Fidelidade dos gráficos ao Censo Demográfico 2022 (IBGE/SIDRA):**
+  - **T6 (`11.png`/`12.png` — População rural, Tab. `9923`):** substituídos os dados duplicados de população urbana pelos valores reais do Censo 2022 (`N 21,51%`, `NE 22,34%`, `SE 5,55%`, `S 11,73%`, `CO 8,65%`) e atualizadas as questões de compreensão (`Sudeste / Nordeste ≈ 25%`, gabarito `b`) e memória (`22%`, gabarito `b`).
+  - **T4 (`7.png`/`8.png` — Rede geral de água, Tab. `6803`):** corrigida a compressão de escala (`×0,882`) para os valores oficiais (`N 56,45%`, `NE 77,00%`, `SE 91,17%`, `S 86,89%`, `CO 85,65%`) e ajustadas as alternativas de compreensão (`25% / 45% / 65% / 85%`, gabarito `c`) para garantir equivalência exata entre barras (`61,9%`) e ícones (`66,7%`).
+  - **T7 (`13.png`/`14.png` — População urbana, Tab. `9923`):** corrigida a compressão de escala (`×0,880`) para os valores oficiais (`N 78,49%`, `NE 77,66%`, `SE 94,45%`, `S 88,27%`, `CO 91,35%`) e atualizada a questão de memória para `80%` (gabarito `c`).
+  - **T5 (`9.png`/`10.png` — População residente, Tab. `4714`):** corrigida a grade vertical de 10 para 9 colunas exatas (`10 mi` por coluna) com ícones arredondados (`2, 5, 8, 3, 2`).
+  - **T1 (`2.png`), T2 (`4.png`) e T3 (`6.png`):** padronizados todos os 16 gráficos em `1100×600` com arredondamento matemático determinístico `round(valor_SIDRA / unidade_icone)`.
+
+### Adicionado
+- **Auditoria externa automatizada contra a API do IBGE/SIDRA (`tests/auditoria_censo2022.py`):** valida ao vivo dimensões, grade, 40 barras pixel a pixel, 40 linhas de ícones e equivalência matemática dos gabaritos entre barras, ícones e scripts.
+
 ## [2.0.1] - 2026-12-01
 
 ### Corrigido

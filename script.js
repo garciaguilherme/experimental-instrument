@@ -166,10 +166,10 @@ const DADOS_GRAFICOS = [
     compreensao: {
       pergunta: "A conexão à rede de água na região Norte equivale a aproximadamente qual percentual da conexão no Sudeste?",
       opcoes: [
-        { valor: "a", texto: "aprox. 40%" },
-        { valor: "b", texto: "aprox. 50%" },
-        { valor: "c", texto: "aprox. 60%" },
-        { valor: "d", texto: "aprox. 70%" }
+        { valor: "a", texto: "aprox. 25%" },
+        { valor: "b", texto: "aprox. 45%" },
+        { valor: "c", texto: "aprox. 65%" },
+        { valor: "d", texto: "aprox. 85%" }
       ],
       correta: "c"
     },
@@ -214,21 +214,21 @@ const DADOS_GRAFICOS = [
     imgControle: "assets/experimento/11.png",
     imgExperimental: "assets/experimento/12.png",
     compreensao: {
-      pergunta: "A população rural da região Norte equivale a aproximadamente qual percentual da população rural do Sudeste?",
+      pergunta: "A população rural da região Sudeste equivale a aproximadamente qual percentual da população rural do Nordeste?",
       opcoes: [
-        { valor: "a", texto: "aprox. 40%" },
-        { valor: "b", texto: "aprox. 60%" },
-        { valor: "c", texto: "aprox. 80%" },
-        { valor: "d", texto: "aprox. 100%" }
+        { valor: "a", texto: "aprox. 10%" },
+        { valor: "b", texto: "aprox. 25%" },
+        { valor: "c", texto: "aprox. 50%" },
+        { valor: "d", texto: "aprox. 75%" }
       ],
-      correta: "c"
+      correta: "b"
     },
     memoria: {
       pergunta: "Qual o percentual aproximado de população rural da região com mais população rural?",
       opcoes: [
-        { valor: "a", texto: "24%" },
-        { valor: "b", texto: "20%" },
-        { valor: "c", texto: "18%" }
+        { valor: "a", texto: "28%" },
+        { valor: "b", texto: "22%" },
+        { valor: "c", texto: "16%" }
       ],
       correta: "b"
     }
@@ -251,9 +251,9 @@ const DADOS_GRAFICOS = [
     memoria: {
       pergunta: "Qual o percentual aproximado da população urbana das regiões de menor população urbana?",
       opcoes: [
-        { valor: "a", texto: "90%" },
-        { valor: "b", texto: "60%" },
-        { valor: "c", texto: "70%" }
+        { valor: "a", texto: "95%" },
+        { valor: "b", texto: "65%" },
+        { valor: "c", texto: "80%" }
       ],
       correta: "c"
     }
