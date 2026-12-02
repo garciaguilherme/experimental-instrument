@@ -300,43 +300,45 @@
   <!-- ===================== ETAPA FINAL 1: ESCOLHA DE PREFERÊNCIA ===================== -->
   <section id="tela-preferencia" class="tela" aria-label="Escolha Final - Preferência de Gráfico">
     <div class="conteudo">
-      <div class="grafico-header">
-        <span id="preferencia-tema-pill" class="preferencia-tema-pill">Tema sorteado</span>
-        <h2>Etapa Final — Preferência Visual</h2>
-        <p class="instrucoes" style="margin-bottom: 12px;">
-          Abaixo estão duas versões diferentes de um dos gráficos apresentados anteriormente. Observe ambas com atenção e selecione <strong>qual gráfico você prefere</strong>:
+      <div class="preferencia-topo">
+        <div class="preferencia-topo-titulo">
+          <h2>Etapa Final — Preferência Visual</h2>
+          <span id="preferencia-tema-pill" class="preferencia-tema-pill">Tema sorteado</span>
+        </div>
+        <p class="preferencia-subtitulo">
+          Compare as duas versões abaixo e selecione <strong>qual gráfico você prefere</strong>:
         </p>
       </div>
 
-      <div class="preferencia-grid" role="radiogroup" aria-label="Escolha qual dos dois gráficos você prefere">
-        <label class="preferencia-card" id="card-pref-A" for="radio-pref-A">
-          <div class="preferencia-card-topo">
-            <span class="preferencia-radio-wrap">
-              <input type="radio" id="radio-pref-A" name="pref_escolha" value="A" />
-              Opção A
-            </span>
-            <span class="pref-badge" id="badge-pref-A">Selecionar</span>
+      <div class="preferencia-grid">
+        <div class="preferencia-coluna">
+          <div class="preferencia-img-card" id="card-pref-A" data-opcao="A">
+            <span class="pref-tag-canto" aria-hidden="true">A</span>
+            <img id="img-pref-A" src="" alt="Gráfico A — visualização do tema sorteado" class="preferencia-img" />
           </div>
-          <div class="preferencia-img-box">
-            <img id="img-pref-A" src="" alt="Opção A de visualização do gráfico sorteado" class="preferencia-img" />
+        </div>
+
+        <div class="preferencia-coluna">
+          <div class="preferencia-img-card" id="card-pref-B" data-opcao="B">
+            <span class="pref-tag-canto" aria-hidden="true">B</span>
+            <img id="img-pref-B" src="" alt="Gráfico B — visualização do tema sorteado" class="preferencia-img" />
           </div>
+        </div>
+      </div>
+
+      <div class="preferencia-opcoes-barra" role="radiogroup" aria-label="Escolha qual dos dois gráficos você prefere">
+        <label class="pref-opcao-btn" id="label-pref-A" for="radio-pref-A">
+          <input type="radio" id="radio-pref-A" name="pref_escolha" value="A" />
+          <span>Prefiro o <strong>Gráfico A</strong></span>
         </label>
 
-        <label class="preferencia-card" id="card-pref-B" for="radio-pref-B">
-          <div class="preferencia-card-topo">
-            <span class="preferencia-radio-wrap">
-              <input type="radio" id="radio-pref-B" name="pref_escolha" value="B" />
-              Opção B
-            </span>
-            <span class="pref-badge" id="badge-pref-B">Selecionar</span>
-          </div>
-          <div class="preferencia-img-box">
-            <img id="img-pref-B" src="" alt="Opção B de visualização do gráfico sorteado" class="preferencia-img" />
-          </div>
+        <label class="pref-opcao-btn" id="label-pref-B" for="radio-pref-B">
+          <input type="radio" id="radio-pref-B" name="pref_escolha" value="B" />
+          <span>Prefiro o <strong>Gráfico B</strong></span>
         </label>
       </div>
 
-      <button type="button" id="btn-pref-avancar" class="btn-primary">Avançar para Avaliação</button>
+      <button type="button" id="btn-pref-avancar" class="btn-primary btn-pref-avancar">Avançar para Avaliação</button>
     </div>
   </section>
 

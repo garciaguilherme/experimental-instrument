@@ -766,16 +766,31 @@ function conectarEtapaPreferencia() {
   const radiosPref = document.querySelectorAll('input[name="pref_escolha"]');
   const cardA = document.getElementById("card-pref-A");
   const cardB = document.getElementById("card-pref-B");
-  const badgeA = document.getElementById("badge-pref-A");
-  const badgeB = document.getElementById("badge-pref-B");
+  const labelA = document.getElementById("label-pref-A");
+  const labelB = document.getElementById("label-pref-B");
+
+  function sincronizarSelecaoPref() {
+    const val = getRadioValue("pref_escolha");
+    if (cardA) cardA.classList.toggle("selecionado", val === "A");
+    if (cardB) cardB.classList.toggle("selecionado", val === "B");
+    if (labelA) labelA.classList.toggle("selecionado", val === "A");
+    if (labelB) labelB.classList.toggle("selecionado", val === "B");
+  }
 
   radiosPref.forEach(radio => {
-    radio.addEventListener("change", () => {
-      const val = getRadioValue("pref_escolha");
-      if (cardA) cardA.classList.toggle("selecionado", val === "A");
-      if (cardB) cardB.classList.toggle("selecionado", val === "B");
-      if (badgeA) badgeA.textContent = val === "A" ? "Selecionado" : "Selecionar";
-      if (badgeB) badgeB.textContent = val === "B" ? "Selecionado" : "Selecionar";
+    radio.addEventListener("change", sincronizarSelecaoPref);
+  });
+
+  // Permite também clicar diretamente na imagem do gráfico para selecionar A ou B
+  [cardA, cardB].forEach(card => {
+    if (!card) return;
+    card.addEventListener("click", () => {
+      const opt = card.getAttribute("data-opcao");
+      const radio = document.getElementById(`radio-pref-${opt}`);
+      if (radio) {
+        radio.checked = true;
+        sincronizarSelecaoPref();
+      }
     });
   });
 
