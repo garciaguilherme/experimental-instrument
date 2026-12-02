@@ -239,7 +239,7 @@ def main():
             assert icounts[r] == expected_ico, (
                 f"T{tid} ({sp['ico']}) {r}: {icounts[r]} icones vs esperado {expected_ico} (SIDRA={of_v:.2f}, passo={sp['step']})"
             )
-        print(f"   ✔ T{tid} ({sp['tema']}) — Tab. {sp['tabela']}: barras e icones 100% conferidos")
+        print(f"   [OK] T{tid} ({sp['tema']}) — Tab. {sp['tabela']}: barras e icones 100% conferidos")
 
     print(f"   Erro maximo de pixel nas 40 barras: {max_bar_rel_err*100:.3f}% da largura do eixo (<= 0.70%).")
 
@@ -280,7 +280,7 @@ def main():
                 f"T{tid} ({cond_label}): margem muito estreita ({margin:.2f}) entre '{best_val}' e '{second_val}'"
             )
 
-        print(f"   ✔ T{tid}: gabarito '{p_item['compreensao']['correta']}' e memoria '{p_item['memoria']['correta']}' unívocos em barras e icones")
+        print(f"   [OK] T{tid}: gabarito '{p_item['compreensao']['correta']}' e memoria '{p_item['memoria']['correta']}' univocos em barras e icones")
 
     print("\nAUDITORIA EXTERNA CENSO 2022: TODAS AS VERIFICACOES PASSARAM (0 FALHAS).")
 
