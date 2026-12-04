@@ -42,13 +42,172 @@ async function criptografarEmail(email) {
   return "ENC:v1:" + btoa(binStr);
 }
 
-// Gabaritos para cálculo de acurácia
+// Gabaritos para cálculo de acurácia — Berlin Numeracy Test Computer Adaptive (Cokely et al., 2012)
 const GABARITO_NUMERACIA = {
-  num1: 30, // 3/5 de 50 = 30
-  num2: 25, // 100 homens no coral / 400 homens total = 25%
-  num3: 20, // (2/7) * 70 = 20
-  num4: 50  // 0.04 / (0.04 + 0.04) = 50%
+  q1: 25,  // Coral: 100 homens no coral / 400 homens total = 25% (item inicial)
+  q2a: 30, // Dado de 5 faces: 3/5 de 50 = 30 (ramo mais fácil se errar q1)
+  q2b: 20, // Dado viciado (6 faces): (2/7) * 70 = 20 (ramo mais difícil se acertar q1)
+  q3: 50,  // Cogumelos: 0.04 / (0.04 + 0.04) = 50% (item final se acertar q1 e q2b)
+  // Aliases legados (formato tradicional 4 itens)
+  num1: 30,
+  num2: 25,
+  num3: 20,
+  num4: 50
 };
+
+function itemNumeraciaCorreto(chave, valor) {
+  if (valor === null || valor === undefined) return false;
+  const texto = String(valor).trim().replace(',', '.');
+  if (!texto) return false;
+  const num = Number(texto);
+  if (!Number.isFinite(num)) return false;
+  if (chave === 'q2a' || chave === 'q2b' || chave === 'num1' || chave === 'num3') {
+    return Number.isInteger(num) && num === GABARITO_NUMERACIA[chave];
+  }
+  return num === GABARITO_NUMERACIA[chave];
+}
+
+/**
+ * Avalia o quartil do Berlin Numeracy Test adaptativo exatamente segundo Cokely et al. (2012,
+ * Fig. 1 / Appendix II) e o dicionário oficial NIMH NDA (`numeracy01.bnt_adaptive_score`):
+ * - 1 = q1 incorreta -> q2a incorreta => Quartil 1 (2 itens)
+ * - 2 = q1 incorreta -> q2a correta   => Quartil 2 (2 itens)
+ * - 4 = q1 correta   -> q2b correta   => Quartil 4 (2 itens — encerra direto)
+ * - 3 = q1 correta   -> q2b incorreta -> q3 incorreta => Quartil 3 (3 itens)
+ * - 4 = q1 correta   -> q2b incorreta -> q3 correta   => Quartil 4 (3 itens)
+ */
+function avaliarNumeraciaAdaptativa(numObj) {
+  const n = numObj || {};
+  const temChavesAdaptativas = (
+    n.q1 !== undefined || n.q2a !== undefined || n.q2b !== undefined || n.q3 !== undefined
+  );
+
+  // Compatibilidade caso receba objeto legado { num1, num2, num3, num4 } sem chaves q1..q3
+  const vQ1 = temChavesAdaptativas ? n.q1 : n.num2;
+  const vQ2a = temChavesAdaptativas ? n.q2a : n.num1;
+  const vQ2b = temChavesAdaptativas ? n.q2b : n.num3;
+  const vQ3 = temChavesAdaptativas ? n.q3 : n.num4;
+
+  const temAlgumaResposta = [vQ1, vQ2a, vQ2b, vQ3].some(
+    v => v !== undefined && v !== null && String(v).trim() !== ''
+  );
+  if (!temAlgumaResposta) {
+    return { quartil: 1, caminho: [], acertosNoCaminho: 0, respondidas: 0 };
+  }
+
+  const c1 = itemNumeraciaCorreto('q1', vQ1);
+  if (!c1) {
+    const c2a = itemNumeraciaCorreto('q2a', vQ2a);
+    return {
+      quartil: c2a ? 2 : 1,
+      caminho: ['q1', 'q2a'],
+      acertosNoCaminho: c2a ? 1 : 0,
+      respondidas: 2
+    };
+  }
+
+  const c2b = itemNumeraciaCorreto('q2b', vQ2b);
+  if (c2b) {
+    return {
+      quartil: 4,
+      caminho: ['q1', 'q2b'],
+      acertosNoCaminho: 2,
+      respondidas: 2
+    };
+  }
+
+  const c3 = itemNumeraciaCorreto('q3', vQ3);
+  return {
+    quartil: c3 ? 4 : 3,
+    caminho: ['q1', 'q2b', 'q3'],
+    acertosNoCaminho: c3 ? 2 : 1,
+    respondidas: 3
+  };
+}
+
+function proximoItemNumeracia(itemAtual, acertou) {
+  if (itemAtual === 'q1') return acertou ? 'q2b' : 'q2a';
+  if (itemAtual === 'q2a') return null; // encerra em Quartil 1 (errou) ou Quartil 2 (acertou)
+  if (itemAtual === 'q2b') return acertou ? null : 'q3'; // se acertar encerra em Quartil 4; se errar vai para q3
+  return null; // q3 encerra em Quartil 3 (errou) ou Quartil 4 (acertou)
+}
+
+function itemNumeraciaCorreto(chave, valor) {
+  if (valor === null || valor === undefined) return false;
+  const texto = String(valor).trim().replace(',', '.');
+  if (!texto) return false;
+  const num = Number(texto);
+  if (!Number.isFinite(num)) return false;
+  if (chave === 'q2a' || chave === 'q2b' || chave === 'num1' || chave === 'num3') {
+    return Number.isInteger(num) && num === GABARITO_NUMERACIA[chave];
+  }
+  return num === GABARITO_NUMERACIA[chave];
+}
+
+/**
+ * Avalia o quartil do Berlin Numeracy Test adaptativo exatamente segundo Cokely et al. (2012,
+ * Fig. 1 / Appendix II) e o dicionário oficial NIMH NDA (`numeracy01.bnt_adaptive_score`):
+ * - 1 = q1 incorreta -> q2a incorreta => Quartil 1 (2 itens)
+ * - 2 = q1 incorreta -> q2a correta   => Quartil 2 (2 itens)
+ * - 4 = q1 correta   -> q2b correta   => Quartil 4 (2 itens — encerra direto)
+ * - 3 = q1 correta   -> q2b incorreta -> q3 incorreta => Quartil 3 (3 itens)
+ * - 4 = q1 correta   -> q2b incorreta -> q3 correta   => Quartil 4 (3 itens)
+ */
+function avaliarNumeraciaAdaptativa(numObj) {
+  const n = numObj || {};
+  const temChavesAdaptativas = (
+    n.q1 !== undefined || n.q2a !== undefined || n.q2b !== undefined || n.q3 !== undefined
+  );
+
+  // Compatibilidade caso receba objeto legado { num1, num2, num3, num4 } sem chaves q1..q3
+  const vQ1 = temChavesAdaptativas ? n.q1 : n.num2;
+  const vQ2a = temChavesAdaptativas ? n.q2a : n.num1;
+  const vQ2b = temChavesAdaptativas ? n.q2b : n.num3;
+  const vQ3 = temChavesAdaptativas ? n.q3 : n.num4;
+
+  const temAlgumaResposta = [vQ1, vQ2a, vQ2b, vQ3].some(
+    v => v !== undefined && v !== null && String(v).trim() !== ''
+  );
+  if (!temAlgumaResposta) {
+    return { quartil: 1, caminho: [], acertosNoCaminho: 0, respondidas: 0 };
+  }
+
+  const c1 = itemNumeraciaCorreto('q1', vQ1);
+  if (!c1) {
+    const c2a = itemNumeraciaCorreto('q2a', vQ2a);
+    return {
+      quartil: c2a ? 2 : 1,
+      caminho: ['q1', 'q2a'],
+      acertosNoCaminho: c2a ? 1 : 0,
+      respondidas: 2
+    };
+  }
+
+  const c2b = itemNumeraciaCorreto('q2b', vQ2b);
+  if (c2b) {
+    return {
+      quartil: 4,
+      caminho: ['q1', 'q2b'],
+      acertosNoCaminho: 2,
+      respondidas: 2
+    };
+  }
+
+  const c3 = itemNumeraciaCorreto('q3', vQ3);
+  return {
+    quartil: c3 ? 4 : 3,
+    caminho: ['q1', 'q2b', 'q3'],
+    acertosNoCaminho: c3 ? 2 : 1,
+    respondidas: 3
+  };
+}
+
+function proximoItemNumeracia(itemAtual, acertou) {
+  if (itemAtual === 'q1') return acertou ? 'q2b' : 'q2a';
+  if (itemAtual === 'q2a') return null; // encerra em Quartil 1 (errou) ou Quartil 2 (acertou)
+  if (itemAtual === 'q2b') return acertou ? null : 'q3'; // se acertar encerra em Quartil 4; se errar vai para q3
+  return null; // q3 encerra em Quartil 3 (errou) ou Quartil 4 (acertou)
+}
 
 const GABARITO_VLAT = {
   vlat1: "Falso",
@@ -304,8 +463,45 @@ let respostas = {
 };
 let tempoInicio = Date.now();
 let tempoInicioTela = Date.now();
+let tempoInicioItemNumeracia = Date.now();
 let tempoTotalFinal = null;
 let dadosEnviadosSheetDB = false;
+let bntItemAtual = 'q1';
+let bntPassoAtual = 1;
+
+function configurarPassoNumeracia(chaveItem, passo) {
+  bntItemAtual = chaveItem;
+  bntPassoAtual = passo;
+  tempoInicioItemNumeracia = Date.now();
+
+  const cards = document.querySelectorAll('#form-numeracia [data-bnt-item]');
+  cards.forEach(card => {
+    const ativo = card.getAttribute('data-bnt-item') === chaveItem;
+    card.hidden = !ativo;
+    const input = card.querySelector('input');
+    if (input) {
+      input.disabled = !ativo;
+      input.required = ativo;
+      if (ativo) {
+        input.value = '';
+        setTimeout(() => input.focus(), 0);
+      }
+    }
+    const labelPasso = card.querySelector('.bnt-numero-passo');
+    if (labelPasso && ativo) {
+      labelPasso.textContent = `${passo}.`;
+    }
+  });
+}
+
+function reiniciarNumeraciaAdaptativa() {
+  respostas.numeracia = {
+    formato: 'adaptativo_cat',
+    caminho: [],
+    tempos_itens_seg: {}
+  };
+  configurarPassoNumeracia('q1', 1);
+}
 
 // ================================
 // FUNÇÃO DE ALOCAÇÃO ALEATÓRIA INTRA-SUJEITO
@@ -530,6 +726,9 @@ const ORDEM_TELAS = [
 ];
 
 function mostrarTela(idTela) {
+  if (idTela === "tela-numeracia") {
+    reiniciarNumeraciaAdaptativa();
+  }
   if (idTela === "tela-avaliacao-preferido" && !(respostas.preferencia && respostas.preferencia.opcao_escolhida)) {
     prepararTelaAvaliacaoPreferido("A");
   }
@@ -575,12 +774,9 @@ function getRadioValue(name) {
 // CÁLCULO DE RESULTADOS E EXPORTAÇÃO
 // ================================
 function calcularEstatisticas() {
-  // 1. Numeracia (0 a 4)
-  let acertosNumeracia = 0;
-  if (parseInt(respostas.numeracia.num1) === GABARITO_NUMERACIA.num1) acertosNumeracia++;
-  if (parseFloat(respostas.numeracia.num2) === GABARITO_NUMERACIA.num2) acertosNumeracia++;
-  if (parseInt(respostas.numeracia.num3) === GABARITO_NUMERACIA.num3) acertosNumeracia++;
-  if (parseFloat(respostas.numeracia.num4) === GABARITO_NUMERACIA.num4) acertosNumeracia++;
+  // 1. Numeracia — Berlin Numeracy Test Computer Adaptive (Quartil 1 a 4)
+  const avalNum = avaliarNumeraciaAdaptativa(respostas.numeracia);
+  const quartilNumeracia = avalNum.quartil;
 
   // 2. Mini-VLAT (escore corrigido para chute: R - W / (C - 1), máximo 12)
   let acertosVlatBrutos = 0;
@@ -663,7 +859,11 @@ function calcularEstatisticas() {
     : null;
 
   return {
-    acertos_numeracia: acertosNumeracia,
+    acertos_numeracia: quartilNumeracia, // Quartil BNT-CAT (1 a 4; mantido nome da coluna para SheetDB)
+    quartil_numeracia: quartilNumeracia,
+    numeracia_caminho: avalNum.caminho.join(' -> '),
+    numeracia_itens_respondidos: avalNum.respondidas,
+    numeracia_acertos_caminho: avalNum.acertosNoCaminho,
     acertos_vlat: Number(pontuacaoVlat.toFixed(2)),
     acertos_vlat_brutos: acertosVlatBrutos,
     comp_com_icones_acertos: compIconesAcertos, // de 4
@@ -1005,18 +1205,49 @@ window.addEventListener('DOMContentLoaded', () => {
     mostrarTela('tela-numeracia');
   });
 
-  // PARTE 1: NUMERACIA
+  // PARTE 1: NUMERACIA ADAPTATIVA (BNT-CAT: 2 a 3 questões ramificadas)
   document.getElementById('form-numeracia').addEventListener('submit', e => {
     e.preventDefault();
-    const fd = new FormData(e.target);
+    const inputAtivo = document.querySelector(`#bnt-card-${bntItemAtual} input`);
+    const valorBruto = inputAtivo ? inputAtivo.value.trim() : '';
+    if (!valorBruto) {
+      if (inputAtivo) inputAtivo.focus();
+      return;
+    }
 
-    respostas.numeracia = {
-      num1: fd.get('num1'),
-      num2: fd.get('num2'),
-      num3: fd.get('num3'),
-      num4: fd.get('num4')
-    };
-    respostas.tempos.numeracia_seg = obterTempoTela();
+    const tempoItem = Number(((Date.now() - tempoInicioItemNumeracia) / 1000).toFixed(2));
+    if (!respostas.numeracia || typeof respostas.numeracia !== 'object') {
+      respostas.numeracia = {};
+    }
+    if (!Array.isArray(respostas.numeracia.caminho)) {
+      respostas.numeracia.caminho = [];
+    }
+    if (!respostas.numeracia.tempos_itens_seg) {
+      respostas.numeracia.tempos_itens_seg = {};
+    }
+
+    respostas.numeracia.formato = 'adaptativo_cat';
+    respostas.numeracia[bntItemAtual] = valorBruto;
+    respostas.numeracia.caminho.push(bntItemAtual);
+    respostas.numeracia.tempos_itens_seg[bntItemAtual] = tempoItem;
+
+    const acertou = itemNumeraciaCorreto(bntItemAtual, valorBruto);
+    const proximo = proximoItemNumeracia(bntItemAtual, acertou);
+
+    if (proximo) {
+      salvarLocalStorage();
+      configurarPassoNumeracia(proximo, bntPassoAtual + 1);
+      window.scrollTo(0, 0);
+      return;
+    }
+
+    const avalFinal = avaliarNumeraciaAdaptativa(respostas.numeracia);
+    respostas.numeracia.quartil = avalFinal.quartil;
+    respostas.tempos.numeracia_seg = Number(
+      Object.values(respostas.numeracia.tempos_itens_seg)
+        .reduce((acc, v) => acc + (Number(v) || 0), 0)
+        .toFixed(2)
+    );
 
     salvarLocalStorage();
     mostrarTela('tela-minivlat-1');

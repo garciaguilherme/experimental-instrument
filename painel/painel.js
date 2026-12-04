@@ -13,7 +13,7 @@
   let todosRegistros = [];
 
   const VARIAVEIS_DESCRITIVAS = [
-    { campo: 'acertos_numeracia', nome: 'Numeracia (BNT)', escala: '0 a 4' },
+    { campo: 'acertos_numeracia', nome: 'Numeracia (BNT — Quartil)', escala: '1 a 4' },
     { campo: 'acertos_vlat', nome: 'Mini-VLAT (Corrigido)', escala: '-6 a 12' },
     { campo: 'comp_icones', nome: 'Compreensão — Com Ícones', escala: '0 a 4' },
     { campo: 'comp_sem_icones', nome: 'Compreensão — Sem Ícones', escala: '0 a 4' },
@@ -195,7 +195,7 @@
   function renderTestesUmaAmostra(registros) {
     const tbody = document.getElementById('tbody-t-uma-amostra');
     const testesRef = [
-      { nome: 'Numeracia (BNT)', campo: 'acertos_numeracia', mu0: 2 },
+      { nome: 'Numeracia (BNT — Quartil)', campo: 'acertos_numeracia', mu0: 2.5 },
       { nome: 'Mini-VLAT (Corrigido)', campo: 'acertos_vlat', mu0: 0 }
     ];
 
@@ -439,6 +439,16 @@
   // -------------------------
   function executarAuditoria() {
     const checks = [
+      {
+        nome: 'BNT Adaptativo (Cokely et al., 2012): todos os 5 ramos mapeiam quartis 1, 2, 3 e 4',
+        run: () => (
+          S.calcularQuartilNumeracia({ q1: '10', q2a: '25' }) === 1 &&
+          S.calcularQuartilNumeracia({ q1: '10', q2a: '30' }) === 2 &&
+          S.calcularQuartilNumeracia({ q1: '25', q2b: '20' }) === 4 &&
+          S.calcularQuartilNumeracia({ q1: '25', q2b: '15', q3: '20' }) === 3 &&
+          S.calcularQuartilNumeracia({ q1: '25', q2b: '15', q3: '50' }) === 4
+        )
+      },
       {
         nome: 'Mini-VLAT: 10 certas + 1 erro (2 opc.) + 1 erro (4 opc.) = 8,67',
         run: () => {

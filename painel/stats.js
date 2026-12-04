@@ -393,6 +393,40 @@
   // -------------------------
   // Normalização de registros (SheetDB ou JSON exportado)
   // -------------------------
+  function calcularQuartilNumeracia(numObj) {
+    if (!numObj || typeof numObj !== 'object') return null;
+    const temCat = (
+      numObj.q1 !== undefined || numObj.q2a !== undefined ||
+      numObj.q2b !== undefined || numObj.q3 !== undefined
+    );
+    const vQ1 = temCat ? numObj.q1 : numObj.num2;
+    const vQ2a = temCat ? numObj.q2a : numObj.num1;
+    const vQ2b = temCat ? numObj.q2b : numObj.num3;
+    const vQ3 = temCat ? numObj.q3 : numObj.num4;
+
+    const temAlguma = [vQ1, vQ2a, vQ2b, vQ3].some(
+      v => v !== undefined && v !== null && String(v).trim() !== ''
+    );
+    if (!temAlguma) return null;
+
+    const check = (val, alvo, exigirInteiro) => {
+      const n = toNumOrNull(val);
+      if (n === null) return false;
+      if (exigirInteiro && !Number.isInteger(n)) return false;
+      return n === alvo;
+    };
+
+    const c1 = check(vQ1, 25, false);
+    if (!c1) {
+      return check(vQ2a, 30, true) ? 2 : 1;
+    }
+    const c2b = check(vQ2b, 20, true);
+    if (c2b) {
+      return 4;
+    }
+    return check(vQ3, 50, false) ? 4 : 3;
+  }
+
   function calcularMiniVlatCorrigido(vlatObj) {
     if (!vlatObj || typeof vlatObj !== 'object') return null;
     let brutos = 0;
@@ -437,6 +471,18 @@
     }
 
     const resumo = parsedJson && parsedJson.resumo_desempenho ? parsedJson.resumo_desempenho : {};
+    const numBrutoObj = parsedJson && parsedJson.respostas && parsedJson.respostas.numeracia
+      ? parsedJson.respostas.numeracia
+      : null;
+    const quartilRecalculado = calcularQuartilNumeracia(numBrutoObj);
+    const acertosNumeracia = quartilRecalculado !== null
+      ? quartilRecalculado
+      : toNumOrNull(
+        row.acertos_numeracia !== undefined
+          ? row.acertos_numeracia
+          : (resumo.quartil_numeracia !== undefined ? resumo.quartil_numeracia : resumo.acertos_numeracia)
+      );
+
     const vlatBrutoObj = parsedJson && parsedJson.respostas && parsedJson.respostas.vlat
       ? parsedJson.respostas.vlat
       : null;
@@ -519,7 +565,7 @@
       instituicao: row.instituicao || (parsedJson && parsedJson.instituicao) || 'Não informada',
       data_hora: row.data_hora || (parsedJson && parsedJson.timestamp) || '',
       tempo_segundos: toNumOrNull(row.tempo_segundos !== undefined ? row.tempo_segundos : (parsedJson && parsedJson.tempo_total_segundos)),
-      acertos_numeracia: toNumOrNull(row.acertos_numeracia !== undefined ? row.acertos_numeracia : resumo.acertos_numeracia),
+      acertos_numeracia: acertosNumeracia,
       acertos_vlat: acertosVlat,
       acertos_vlat_brutos: acertosVlatBrutos,
       comp_icones: toNumOrNull(row.comp_icones !== undefined ? row.comp_icones : resumo.comp_com_icones_acertos),
@@ -586,11 +632,12 @@
   function validarHipoteses(registros) {
     const lista = registros || [];
 
-    // 1. Índice combinado normalizado de letramento: 0.5*(BNT/4) + 0.5*(Mini-VLAT/12)
+    // 1. Índice combinado normalizado de letramento: 0.5*((Quartil_BNT - 1)/3) + 0.5*(Mini-VLAT/12)
     const comLetramento = lista
       .map(r => {
         if (r.acertos_numeracia === null || r.acertos_vlat === null) return null;
-        const indice = 0.5 * (r.acertos_numeracia / 4) + 0.5 * (r.acertos_vlat / 12);
+        const bntNorm = Math.max(0, Math.min(1, (r.acertos_numeracia - 1) / 3));
+        const indice = 0.5 * bntNorm + 0.5 * (r.acertos_vlat / 12);
         return { reg: r, indice };
       })
       .filter(Boolean);
@@ -942,6 +989,7 @@
     testeTIndependente,
     testeTUmaAmostra,
     pValorTDistribution,
+    calcularQuartilNumeracia,
     calcularMiniVlatCorrigido,
     normalizarRegistro,
     analisarPorTopico,

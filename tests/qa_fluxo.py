@@ -73,12 +73,23 @@ async def test_fluxo_completo_e_bloqueios(browser):
     await page.click("#btn-iniciar")
     await page.wait_for_selector("#tela-numeracia.ativo")
 
-    # 3. Bloqueio em Numeracia sem preencher
+    # 3. Bloqueio em Numeracia Adaptativa sem preencher + percurso completo Q1 -> Q2b -> Q3 (Quartil 4)
     await page.click('#form-numeracia button[type="submit"]')
     assert await page.locator("#tela-numeracia.ativo").is_visible(), "Numeracia avancou sem preencher!"
 
-    for n, val in [("num1", "30"), ("num2", "25"), ("num3", "20"), ("num4", "50")]:
-        await page.fill(f'input[name="{n}"]', val)
+    # Passo 1: Q1 (Coral = 25%) -> deve ramificar para Q2b na mesma tela
+    await page.fill('input[name="bnt_q1"]', "25")
+    await page.click('#form-numeracia button[type="submit"]')
+    assert await page.locator("#tela-numeracia.ativo").is_visible(), "Numeracia encerrou no passo 1!"
+    assert await page.locator('#bnt-card-q2b input[name="bnt_q2b"]').is_visible(), "Q1 correta nao ramificou para Q2b!"
+
+    # Passo 2: Q2b (Dado viciado — resposta incorreta 15) -> deve ramificar para Q3 (Cogumelos)
+    await page.fill('input[name="bnt_q2b"]', "15")
+    await page.click('#form-numeracia button[type="submit"]')
+    assert await page.locator('#bnt-card-q3 input[name="bnt_q3"]').is_visible(), "Q2b incorreta nao ramificou para Q3!"
+
+    # Passo 3: Q3 (Cogumelos = 50%) -> avança para Mini-VLAT 1 (Quartil 4)
+    await page.fill('input[name="bnt_q3"]', "50")
     await page.click('#form-numeracia button[type="submit"]')
 
     # 4. Mini-VLAT 1..4 (pulando todas)

@@ -42,43 +42,46 @@
     </div>
   </section>
 
-  <!-- ===================== TESTE DE NUMERACIA ===================== -->
+  <!-- ===================== TESTE DE NUMERACIA (ADAPTATIVO — BNT-CAT) ===================== -->
   <section id="tela-numeracia" class="tela" aria-label="Teste de Numeracia">
     <div class="conteudo">
-      <h2>Parte 1</h2>
-      <!-- Título original (para desenvolvedores): Testes Iniciais - Numeracia -->
-      <p class="instrucoes">Responda às questões abaixo com base nos seus conhecimentos matemáticos.</p>
+      <h2 id="numeracia-titulo">Parte 1</h2>
+      <!-- Título original (para desenvolvedores): Berlin Numeracy Test — Computer Adaptive (Cokely et al., 2012) -->
+      <p class="instrucoes">Responda às questões abaixo com base nos seus conhecimentos matemáticos. As perguntas são apresentadas uma por vez.</p>
       <form id="form-numeracia">
-        <div class="pergunta-card">
-          <p><strong>1.</strong> Imagine que estamos lançando um dado de 5 faces 50 vezes. Em média, dessas 50 jogadas, quantas vezes esse dado de cinco faces mostraria um número ímpar (1, 3 ou 5)?</p>
+        <div class="pergunta-card" id="bnt-card-q1" data-bnt-item="q1">
+          <p><strong class="bnt-numero-passo">1.</strong> De 1.000 pessoas em uma pequena cidade, 500 são membros de um coral. Desses 500 membros do coral, 100 são homens. Dos 500 habitantes que não estão no coral, 300 são homens. Qual é a probabilidade de que um homem selecionado aleatoriamente seja membro do coral?</p>
           <div class="input-group">
-            <input type="number" name="num1" required class="input-moderno" />
-            <span>de 50 jogadas</span>
-          </div>
-        </div>
-        <div class="pergunta-card">
-          <p><strong>2.</strong> De 1.000 pessoas em uma pequena cidade, 500 são membros de um coral. Desses 500 membros do coral, 100 são homens. Dos 500 habitantes que não estão no coral, 300 são homens. Qual é a probabilidade de que um homem selecionado aleatoriamente seja membro do coral?</p>
-          <div class="input-group">
-            <input type="number" name="num2" step="any" required class="input-moderno" />
-            <span>%</span>
-          </div>
-        </div>
-        <div class="pergunta-card">
-          <p><strong>3.</strong> Imagine que estamos lançando um dado viciado (6 faces). A probabilidade de o dado mostrar um 6 é duas vezes maior do que a probabilidade de cada um dos outros números. Em média, dessas 70 jogadas, quantas vezes o dado mostraria o número 6?</p>
-          <div class="input-group">
-            <input type="number" name="num3" required class="input-moderno" />
-            <span>de 70 jogadas</span>
-          </div>
-        </div>
-        <div class="pergunta-card">
-          <p><strong>4.</strong> Em uma floresta, 20% dos cogumelos são vermelhos, 50% são marrons e 30% são brancos. Um cogumelo vermelho é venenoso com probabilidade de 20%. Um cogumelo que não é vermelho é venenoso com probabilidade de 5%. Qual é a probabilidade de que um cogumelo venenoso na floresta seja vermelho?</p>
-          <div class="input-group">
-            <input type="number" name="num4" step="any" required class="input-moderno" />
+            <input type="number" name="bnt_q1" step="any" required class="input-moderno" />
             <span>%</span>
           </div>
         </div>
 
-        <button type="submit" class="btn-primary">Avançar</button>
+        <div class="pergunta-card" id="bnt-card-q2a" data-bnt-item="q2a" hidden>
+          <p><strong class="bnt-numero-passo">2.</strong> Imagine que estamos lançando um dado de 5 faces 50 vezes. Em média, dessas 50 jogadas, quantas vezes esse dado de cinco faces mostraria um número ímpar (1, 3 ou 5)?</p>
+          <div class="input-group">
+            <input type="number" name="bnt_q2a" disabled class="input-moderno" />
+            <span>de 50 jogadas</span>
+          </div>
+        </div>
+
+        <div class="pergunta-card" id="bnt-card-q2b" data-bnt-item="q2b" hidden>
+          <p><strong class="bnt-numero-passo">2.</strong> Imagine que estamos lançando um dado viciado (6 faces). A probabilidade de o dado mostrar um 6 é duas vezes maior do que a probabilidade de cada um dos outros números. Em média, dessas 70 jogadas, quantas vezes o dado mostraria o número 6?</p>
+          <div class="input-group">
+            <input type="number" name="bnt_q2b" disabled class="input-moderno" />
+            <span>de 70 jogadas</span>
+          </div>
+        </div>
+
+        <div class="pergunta-card" id="bnt-card-q3" data-bnt-item="q3" hidden>
+          <p><strong class="bnt-numero-passo">3.</strong> Em uma floresta, 20% dos cogumelos são vermelhos, 50% são marrons e 30% são brancos. Um cogumelo vermelho é venenoso com probabilidade de 20%. Um cogumelo que não é vermelho é venenoso com probabilidade de 5%. Qual é a probabilidade de que um cogumelo venenoso na floresta seja vermelho?</p>
+          <div class="input-group">
+            <input type="number" name="bnt_q3" step="any" disabled class="input-moderno" />
+            <span>%</span>
+          </div>
+        </div>
+
+        <button type="submit" class="btn-primary" id="btn-numeracia-avancar">Avançar</button>
       </form>
     </div>
   </section>

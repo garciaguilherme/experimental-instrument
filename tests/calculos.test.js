@@ -54,6 +54,8 @@ function carregarScriptExperimento() {
       GABARITO_VLAT,
       OPCOES_VLAT,
       DADOS_GRAFICOS,
+      avaliarNumeraciaAdaptativa,
+      proximoItemNumeracia,
       sortearAlocacaoIntraSujeito,
       calcularEstatisticas,
       montarExportacao,
@@ -81,34 +83,190 @@ function approxEqual(atual, esperado, tolerancia = 1e-4, msg = '') {
 }
 
 // -------------------------
-// 1. Testes de Numeracia (BNT)
+// 1. Testes de Numeracia Adaptativa (BNT-CAT — Quartis 1 a 4)
 // -------------------------
-test('Numeracia: 4 acertos com gabarito oficial (30, 25, 20, 50)', () => {
+test('Numeracia Adaptativa (BNT-CAT): todos os 5 ramos da árvore de Cokely et al. (2012)', () => {
   const exp = carregarScriptExperimento();
-  exp.setEstado({
-    alocacaoGraficos: [],
-    respostas: {
-      numeracia: { num1: '30', num2: '25', num3: '20', num4: '50' },
-      vlat: {},
-      graficos: {}
-    }
-  });
-  const res = exp.calcularEstatisticas();
+
+  // Ramo 1: q1 errada -> q2a errada => Quartil 1 (2 itens)
+  assert.strictEqual(exp.proximoItemNumeracia('q1', false), 'q2a');
+  assert.strictEqual(exp.proximoItemNumeracia('q2a', false), null);
+  exp.setEstado({ alocacaoGraficos: [], respostas: { numeracia: { q1: '10', q2a: '25' }, vlat: {}, graficos: {} } });
+  let res = exp.calcularEstatisticas();
+  assert.strictEqual(res.acertos_numeracia, 1);
+  assert.strictEqual(res.numeracia_itens_respondidos, 2);
+
+  // Ramo 2: q1 errada -> q2a certa (30) => Quartil 2 (2 itens)
+  assert.strictEqual(exp.proximoItemNumeracia('q2a', true), null);
+  exp.setEstado({ alocacaoGraficos: [], respostas: { numeracia: { q1: '10', q2a: '30' }, vlat: {}, graficos: {} } });
+  res = exp.calcularEstatisticas();
+  assert.strictEqual(res.acertos_numeracia, 2);
+  assert.strictEqual(res.numeracia_itens_respondidos, 2);
+
+  // Ramo 3: q1 certa (25) -> q2b certa (20) => Quartil 4 direto (2 itens)
+  assert.strictEqual(exp.proximoItemNumeracia('q1', true), 'q2b');
+  assert.strictEqual(exp.proximoItemNumeracia('q2b', true), null);
+  exp.setEstado({ alocacaoGraficos: [], respostas: { numeracia: { q1: '25', q2b: '20' }, vlat: {}, graficos: {} } });
+  res = exp.calcularEstatisticas();
   assert.strictEqual(res.acertos_numeracia, 4);
+  assert.strictEqual(res.numeracia_itens_respondidos, 2);
+
+  // Ramo 4: q1 certa (25) -> q2b errada -> q3 errada => Quartil 3 (3 itens)
+  assert.strictEqual(exp.proximoItemNumeracia('q2b', false), 'q3');
+  assert.strictEqual(exp.proximoItemNumeracia('q3', false), null);
+  exp.setEstado({ alocacaoGraficos: [], respostas: { numeracia: { q1: '25', q2b: '14', q3: '20' }, vlat: {}, graficos: {} } });
+  res = exp.calcularEstatisticas();
+  assert.strictEqual(res.acertos_numeracia, 3);
+  assert.strictEqual(res.numeracia_itens_respondidos, 3);
+
+  // Ramo 5: q1 certa (25) -> q2b errada -> q3 certa (50) => Quartil 4 (3 itens)
+  assert.strictEqual(exp.proximoItemNumeracia('q3', true), null);
+  exp.setEstado({ alocacaoGraficos: [], respostas: { numeracia: { q1: '25', q2b: '14', q3: '50' }, vlat: {}, graficos: {} } });
+  res = exp.calcularEstatisticas();
+  assert.strictEqual(res.acertos_numeracia, 4);
+  assert.strictEqual(res.numeracia_itens_respondidos, 3);
 });
 
-test('Numeracia: aceita decimais equivalentes em num2/num4 e rejeita erros ou vazios', () => {
+test('Numeracia Adaptativa: aceita decimais/vírgula em percentuais (q1/q3) e exige inteiro nos dados (q2a/q2b)', () => {
   const exp = carregarScriptExperimento();
   exp.setEstado({
     alocacaoGraficos: [],
     respostas: {
-      numeracia: { num1: '29', num2: '25.0', num3: '', num4: '50.00' },
+      numeracia: { q1: '25,0', q2b: '15', q3: '50.00' },
       vlat: {},
       graficos: {}
     }
   });
-  const res = exp.calcularEstatisticas();
-  assert.strictEqual(res.acertos_numeracia, 2);
+  assert.strictEqual(exp.calcularEstatisticas().acertos_numeracia, 4);
+
+  // Decimal não inteiro em q2b (20.5) é rejeitado -> vai para q3; q3 errada => Quartil 3
+  exp.setEstado({
+    alocacaoGraficos: [],
+    respostas: {
+      numeracia: { q1: '25.0', q2b: '20.5', q3: '10' },
+      vlat: {},
+      graficos: {}
+    }
+  });
+  assert.strictEqual(exp.calcularEstatisticas().acertos_numeracia, 3);
+});
+
+test('Numeracia Adaptativa (DOM/UI): form-numeracia alterna cards e avança após 2 ou 3 passos', () => {
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  for (const id of ['bnt-card-q1', 'bnt-card-q2a', 'bnt-card-q2b', 'bnt-card-q3']) {
+    assert.ok(html.includes(`id="${id}"`), `Card ${id} ausente em index.html`);
+  }
+
+  // Simula DOM mínimo para testar o handler real de submit do form-numeracia
+  const makeCard = (key, inputName) => {
+    const input = { name: inputName, value: '', disabled: key !== 'q1', required: key === 'q1', focus: () => {} };
+    const stepEl = { textContent: '1.' };
+    return {
+      key,
+      hidden: key !== 'q1',
+      input,
+      stepEl,
+      getAttribute: attr => (attr === 'data-bnt-item' ? key : null),
+      querySelector: sel => (sel === 'input' ? input : (sel === '.bnt-numero-passo' ? stepEl : null))
+    };
+  };
+
+  const simularCaminho = (entradas) => {
+    const cards = {
+      q1: makeCard('q1', 'bnt_q1'),
+      q2a: makeCard('q2a', 'bnt_q2a'),
+      q2b: makeCard('q2b', 'bnt_q2b'),
+      q3: makeCard('q3', 'bnt_q3')
+    };
+    const telas = [
+      { id: 'tela-numeracia', classList: { remove: () => {}, add: () => {} } },
+      { id: 'tela-minivlat-1', classList: { remove: () => {}, add: () => {} } }
+    ];
+    let telaAtiva = 'tela-inicial';
+    let submitHandler = null;
+    let domReady = null;
+
+    const sandbox = {
+      console, Date, Math, Set, Number, String, Array, Object, JSON, URLSearchParams,
+      setTimeout: fn => fn(),
+      Blob: function () {}, URL: { createObjectURL: () => '', revokeObjectURL: () => {} },
+      localStorage: { setItem: () => {}, getItem: () => null },
+      fetch: () => Promise.resolve({ json: () => Promise.resolve({}) }),
+      alert: () => {},
+      window: {
+        addEventListener: (ev, fn) => { if (ev === 'DOMContentLoaded') domReady = fn; },
+        scrollTo: () => {},
+        location: { search: '', hash: '' }
+      },
+      document: {
+        getElementById: id => {
+          if (id === 'form-numeracia') return { addEventListener: (ev, fn) => { if (ev === 'submit') submitHandler = fn; } };
+          if (id === 'btn-iniciar' || id === 'btn-avancar-transicao' || id === 'btn-final-ok' ||
+              id.startsWith('form-minivlat-')) {
+            return { addEventListener: () => {} };
+          }
+          const t = telas.find(x => x.id === id);
+          if (t) return { classList: { add: () => { telaAtiva = id; }, remove: () => {} } };
+          return null;
+        },
+        querySelector: sel => {
+          const m = sel.match(/^#bnt-card-(q1|q2a|q2b|q3) input$/);
+          return m ? cards[m[1]].input : null;
+        },
+        querySelectorAll: sel => {
+          if (sel === '#form-numeracia [data-bnt-item]') return Object.values(cards);
+          return [];
+        },
+        getElementsByName: () => [],
+        createElement: () => ({ click: () => {}, appendChild: () => {} })
+      }
+    };
+
+    const code = fs.readFileSync(path.join(__dirname, '..', 'script.js'), 'utf8');
+    vm.createContext(sandbox);
+    vm.runInContext(`${code}\nglobalThis.__s = { mostrarTela, calcularEstatisticas, getRespostas: () => respostas };`, sandbox);
+    domReady();
+    sandbox.__s.mostrarTela('tela-numeracia');
+
+    const ordemExibida = [];
+    for (const val of entradas) {
+      const visiveis = Object.values(cards).filter(c => !c.hidden);
+      assert.strictEqual(visiveis.length, 1, 'Exatamente 1 card deve estar visível por passo');
+      ordemExibida.push({ item: visiveis[0].key, rotulo: visiveis[0].stepEl.textContent });
+      visiveis[0].input.value = val;
+      submitHandler({ preventDefault: () => {} });
+    }
+
+    return {
+      telaAtiva,
+      ordemExibida,
+      est: sandbox.__s.calcularEstatisticas(),
+      respNum: sandbox.__s.getRespostas().numeracia
+    };
+  };
+
+  // Percurso 1: erra Q1 -> vai a Q2a ("2.") -> acerta Q2a => avança p/ tela-minivlat-1 com Quartil 2
+  const r1 = simularCaminho(['10', '30']);
+  assert.deepStrictEqual(r1.ordemExibida, [{ item: 'q1', rotulo: '1.' }, { item: 'q2a', rotulo: '2.' }]);
+  assert.strictEqual(r1.telaAtiva, 'tela-minivlat-1');
+  assert.strictEqual(r1.est.acertos_numeracia, 2);
+
+  // Percurso 2: acerta Q1 -> vai a Q2b ("2.") -> acerta Q2b => avança direto p/ tela-minivlat-1 com Quartil 4
+  const r2 = simularCaminho(['25', '20']);
+  assert.deepStrictEqual(r2.ordemExibida, [{ item: 'q1', rotulo: '1.' }, { item: 'q2b', rotulo: '2.' }]);
+  assert.strictEqual(r2.telaAtiva, 'tela-minivlat-1');
+  assert.strictEqual(r2.est.acertos_numeracia, 4);
+
+  // Percurso 3: acerta Q1 -> erra Q2b -> vai a Q3 ("3.") -> acerta Q3 => Quartil 4
+  const r3 = simularCaminho(['25', '15', '50']);
+  assert.deepStrictEqual(r3.ordemExibida, [
+    { item: 'q1', rotulo: '1.' },
+    { item: 'q2b', rotulo: '2.' },
+    { item: 'q3', rotulo: '3.' }
+  ]);
+  assert.strictEqual(r3.telaAtiva, 'tela-minivlat-1');
+  assert.strictEqual(r3.est.acertos_numeracia, 4);
+  assert.deepStrictEqual(Array.from(r3.respNum.caminho), ['q1', 'q2b', 'q3']);
 });
 
 // -------------------------
@@ -703,13 +861,14 @@ test('Numeracia: bordas de entrada (espaços, zero, negativos e strings vazias)'
   exp.setEstado({
     alocacaoGraficos: [],
     respostas: {
-      numeracia: { num1: ' 30 ', num2: '25.0', num3: '0', num4: '-50' },
+      numeracia: { q1: ' 25.0 ', q2b: ' 0 ', q3: '-50' },
       vlat: {},
       graficos: {}
     }
   });
   const res = exp.calcularEstatisticas();
-  assert.strictEqual(res.acertos_numeracia, 2); // apenas num1 e num2
+  assert.strictEqual(res.acertos_numeracia, 3); // q1 certa, q2b errada, q3 negativa errada => Quartil 3
+  assert.strictEqual(stats.calcularQuartilNumeracia({ q1: ' 25,0 ', q2b: ' 0 ', q3: '-50' }), 3);
 });
 
 test('Tempos: médias ignoram null/NaN e retornam null quando todos ausentes', () => {
@@ -810,12 +969,16 @@ test('Fuzzing (200 simulações aleatórias): calcularEstatisticas() e t1..t8 ba
 
   for (let run = 0; run < 200; run++) {
     const aloc = exp.sortearAlocacaoIntraSujeito();
-    const num = {
-      num1: String(pick([30, 25, 10, ''])),
-      num2: String(pick([25, 20, 50, ''])),
-      num3: String(pick([20, 15, 30, ''])),
-      num4: String(pick([50, 40, 80, '']))
-    };
+    const q1 = String(pick([25, 25.0, 20, 50, 0]));
+    const num = { q1 };
+    if (parseFloat(q1) === 25) {
+      num.q2b = String(pick([20, 15, 30, 0]));
+      if (!(Number(num.q2b) === 20 && Number.isInteger(Number(num.q2b)))) {
+        num.q3 = String(pick([50, 50.0, 20, 40]));
+      }
+    } else {
+      num.q2a = String(pick([30, 25, 10, 0]));
+    }
     const vlat = {};
     for (let i = 1; i <= 12; i++) {
       const k = 'vlat' + i;
@@ -843,13 +1006,17 @@ test('Fuzzing (200 simulações aleatórias): calcularEstatisticas() e t1..t8 ba
     const res = exp.calcularEstatisticas();
     const { dadosPlanilha } = exp.montarExportacao();
 
-    // Oráculo independente
-    let oNum = 0;
-    if (parseInt(num.num1) === 30) oNum++;
-    if (parseFloat(num.num2) === 25) oNum++;
-    if (parseInt(num.num3) === 20) oNum++;
-    if (parseFloat(num.num4) === 50) oNum++;
-    assert.strictEqual(res.acertos_numeracia, oNum);
+    // Oráculo independente (árvore adaptativa Cokely et al., 2012)
+    let oQuartil;
+    if (parseFloat(num.q1) !== 25) {
+      oQuartil = (Number(num.q2a) === 30 && Number.isInteger(Number(num.q2a))) ? 2 : 1;
+    } else if (Number(num.q2b) === 20 && Number.isInteger(Number(num.q2b))) {
+      oQuartil = 4;
+    } else {
+      oQuartil = parseFloat(num.q3) === 50 ? 4 : 3;
+    }
+    assert.strictEqual(res.acertos_numeracia, oQuartil);
+    assert.strictEqual(stats.calcularQuartilNumeracia(num), oQuartil);
 
     let oVlatBruto = 0, oVlat = 0;
     for (let i = 1; i <= 12; i++) {

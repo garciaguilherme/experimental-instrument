@@ -123,16 +123,22 @@ async def executar_um_respondente(browser, sem, run_idx, seed):
         await page.select_option("#instituicao-select", inst)
         await page.click("#btn-iniciar")
 
-        # Parte 1: Numeracia
-        num_choices = {
-            "num1": [30, 25, 10, 0, 50],
-            "num2": [25, 25.0, 10, 50, 12.5],
-            "num3": [20, 10, 14, 35, 0],
-            "num4": [50, 50.0, 20, 4, 25],
+        # Parte 1: Numeracia Adaptativa (BNT-CAT: 2 a 3 passos)
+        bnt_choices = {
+            "bnt_q1": [25, 25.0, 10, 50, 12.5],
+            "bnt_q2a": [30, 25, 10, 0, 50],
+            "bnt_q2b": [20, 10, 14, 35, 0],
+            "bnt_q3": [50, 50.0, 20, 4, 25],
         }
-        for k, opts in num_choices.items():
-            await page.fill(f'input[name="{k}"]', str(rng.choice(opts)))
-        await page.click('#form-numeracia button[type="submit"]')
+        bnt_steps = 0
+        while await page.locator("#tela-numeracia.ativo").is_visible():
+            bnt_steps += 1
+            if bnt_steps > 4:
+                break
+            active_input = page.locator("#form-numeracia input:not([disabled])")
+            name_attr = await active_input.get_attribute("name")
+            await active_input.fill(str(rng.choice(bnt_choices[name_attr])))
+            await page.click('#form-numeracia button[type="submit"]')
 
         # Parte 2: Mini-VLAT (4 páginas)
         for pg_idx in range(1, 5):
@@ -283,17 +289,18 @@ def auditar_resultados(resultados):
             if jc_patch["tempo_total_segundos"] != row["tempo_segundos"]:
                 post_vs_patch_tempo_dif += 1
 
-        # Recálculo independente em Python de TODAS as métricas
+        # Recálculo independente em Python de TODAS as métricas (BNT-CAT Quartil 1..4 — Cokely et al., 2012)
         resp_num = jc["respostas"]["numeracia"]
-        num_calc = 0
-        if int(float(resp_num["num1"])) == 30:
-            num_calc += 1
-        if float(resp_num["num2"]) == 25:
-            num_calc += 1
-        if int(float(resp_num["num3"])) == 20:
-            num_calc += 1
-        if float(resp_num["num4"]) == 50:
-            num_calc += 1
+        q1_ok = float(resp_num["q1"]) == 25.0
+        if not q1_ok:
+            q2a_val = float(resp_num["q2a"])
+            num_calc = 2 if (q2a_val.is_integer() and int(q2a_val) == 30) else 1
+        else:
+            q2b_val = float(resp_num["q2b"])
+            if q2b_val.is_integer() and int(q2b_val) == 20:
+                num_calc = 4
+            else:
+                num_calc = 4 if float(resp_num["q3"]) == 50.0 else 3
         if row["acertos_numeracia"] != num_calc:
             falhas.append(f"Run {res['run']}: divergência numeracia (row={row['acertos_numeracia']}, py={num_calc})")
         num_scores.append(num_calc)

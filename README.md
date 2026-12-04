@@ -5,7 +5,7 @@ Instrumento web da pesquisa de mestrado de **Guilherme da Costa Garcia** (ESDI/U
 ## Etapas do Experimento (`index.html`)
 
 1. **Início**: escolha da instituição (`ESDI` ou `ENCE`) e geração de ID anônimo (`ESDI###` / `ENCE###`).
-2. **Numeracia (Berlin Numeracy Test)**: 4 questões (`0` a `4` pontos).
+2. **Numeracia (Berlin Numeracy Test — Computer Adaptive / CAT)**: formato algorítmico adaptativo (Cokely et al., 2012), em que cada participante responde apenas `2` ou `3` questões conforme seus acertos (`Q1 → Q2a` ou `Q1 → Q2b → Q3`), classificando-o nos quartis de `1` a `4`.
 3. **Mini-VLAT**: 12 questões com correção para chute (`R - W / (C - 1)`, de `-6` a `12`; opção explícita de pular sem desconto). Na questão 10 (gráfico de área do preço do café em outubro de 2019), a alternativa correta e o gabarito foram ajustados para `$0,69`, em conformidade com o valor exato desenhado no gráfico (`$0,6863`).
 4. **Experimento Principal**: 8 gráficos em ordem aleatória, sendo **4 com ícones** e **4 sem ícones** por participante. Para cada gráfico:
    - Tela de **Compreensão** (gráfico visível).
