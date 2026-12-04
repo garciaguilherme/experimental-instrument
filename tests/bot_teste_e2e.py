@@ -140,14 +140,13 @@ async def executar_um_respondente(browser, sem, run_idx, seed):
             await active_input.fill(str(rng.choice(bnt_choices[name_attr])))
             await page.click('#form-numeracia button[type="submit"]')
 
-        # Parte 2: Mini-VLAT (4 páginas)
-        for pg_idx in range(1, 5):
-            start_q = (pg_idx - 1) * 3 + 1
-            for q in range(start_q, start_q + 3):
-                radios = page.locator(f'input[name="vlat{q}"]')
-                total = await radios.count()
-                if rng.random() > 0.15 and total > 0:
-                    await radios.nth(rng.randrange(total)).check()
+        # Parte 2: Mini-VLAT (12 telas individuais na ordem original)
+        for pg_idx in range(1, 13):
+            await page.wait_for_selector(f"#tela-minivlat-{pg_idx}.ativo")
+            radios = page.locator(f"#tela-minivlat-{pg_idx} input[type=\"radio\"]")
+            total = await radios.count()
+            if rng.random() > 0.15 and total > 0:
+                await radios.nth(rng.randrange(total)).check()
             await page.click(f'#form-minivlat-{pg_idx} button[type="submit"]')
 
         # Tela de transição

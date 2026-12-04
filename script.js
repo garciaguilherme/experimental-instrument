@@ -240,6 +240,96 @@ const OPCOES_VLAT = {
   vlat12: 2
 };
 
+// Sequência oficial do Mini-VLAT original (washuvis/Mini-VLAT, visualization_quiz.js),
+// 1 questão por tela com limite de 25 segundos cada.
+const MINIVLAT_TEMPO_LIMITE_SEG = 25;
+const MINIVLAT_ITENS = [
+  {
+    chave: "vlat9",
+    img: "assets/minivlat/Grafico_Barras_Velocidade_Internet.svg",
+    alt: "Velocidade Global da Internet em 2021",
+    pergunta: "Qual é a velocidade média da internet no Japão?",
+    opcoes: ["42,30 Mbps", "40,51 Mbps", "35,25 Mbps", "16,16 Mbps"]
+  },
+  {
+    chave: "vlat10",
+    img: "assets/minivlat/Grafico_Area_Preco_Cafe.svg",
+    alt: "Preço do Café Robusta",
+    pergunta: "Qual foi o preço médio de uma libra de café em outubro de 2019?",
+    opcoes: ["$0,69", "$0,90", "$0,80", "$0,63"]
+  },
+  {
+    chave: "vlat6",
+    img: "assets/minivlat/Grafico_Bolhas_Sistemas_Metro.svg",
+    alt: "Sistemas de Metrô do Mundo",
+    pergunta: "Qual cidade tem o maior número de estações de metrô?",
+    opcoes: ["Pequim", "Xangai", "Londres", "Seul"]
+  },
+  {
+    chave: "vlat4",
+    img: "assets/minivlat/Mapa_Coropletico_Brasil_IBGE_2020.svg",
+    alt: "Taxa de Desocupação por Estado em 2020",
+    pergunta: "Em 2020, a taxa de desocupação de São Paulo (SP) foi maior do que a do Rio Grande do Sul (RS).",
+    opcoes: ["Verdadeiro", "Falso"]
+  },
+  {
+    chave: "vlat3",
+    img: "assets/minivlat/Histograma_Distancia_Clientes.svg",
+    alt: "Distância da Viagem e Clientes",
+    pergunta: "Qual faixa de distância foi percorrida com mais frequência pelos clientes?",
+    opcoes: ["60 – 70 km", "30 – 40 km", "20 – 30 km", "50 – 60 km"]
+  },
+  {
+    chave: "vlat8",
+    img: "assets/minivlat/Grafico_Linha_Preco_Petroleo.svg",
+    alt: "Preço do Petróleo em 2020",
+    pergunta: "Qual foi o preço do barril de petróleo em fevereiro de 2020?",
+    opcoes: ["$50,54", "$47,02", "$42,34", "$43,48"]
+  },
+  {
+    chave: "vlat1",
+    img: "assets/minivlat/Treemap_Visitantes_Categorias_Sites.svg",
+    alt: "Treemap de Visitantes por Categorias de Sites",
+    pergunta: "O eBay está aninhado na categoria Software.",
+    opcoes: ["Verdadeiro", "Falso"]
+  },
+  {
+    chave: "vlat12",
+    img: "assets/minivlat/Grafico_Dispersao_Altura_Peso.svg",
+    alt: "Altura e Peso de 85 Indivíduos",
+    pergunta: "Existe uma relação negativa entre a altura e o peso dos 85 homens.",
+    opcoes: ["Verdadeiro", "Falso"]
+  },
+  {
+    chave: "vlat2",
+    img: "assets/minivlat/Barras_Empilhadas_100_Olimpiadas_Toquio.svg",
+    alt: "Desempenho nas Olimpíadas de Tóquio 2020",
+    pergunta: "Qual país tem a menor proporção de medalhas de Ouro?",
+    opcoes: ["EUA", "Grã-Bretanha", "Japão", "Austrália"]
+  },
+  {
+    chave: "vlat11",
+    img: "assets/minivlat/Area_Empilhada_Nomes_Reino_Unido.svg",
+    alt: "Nomes Femininos Populares no Reino Unido",
+    pergunta: "Qual foi a razão entre meninas chamadas \"Isla\" e meninas chamadas \"Amelia\" em 2012 no Reino Unido?",
+    opcoes: ["1 para 1", "1 para 2", "1 para 3", "1 para 4"]
+  },
+  {
+    chave: "vlat7",
+    img: "assets/minivlat/Barras_Empilhadas_Servico_Quarto.svg",
+    alt: "Preços de Serviço de Quarto",
+    pergunta: "Qual é o preço do amendoim em Seul?",
+    opcoes: ["$5,2", "$6,1", "$7,5", "$4,5"]
+  },
+  {
+    chave: "vlat5",
+    img: "assets/minivlat/Grafico_Pizza_Market_Share_Smartphones.svg",
+    alt: "Participação de Mercado Global de Smartphones em 2021",
+    pergunta: "Qual é a fatia aproximada do mercado global de smartphone da Samsung?",
+    opcoes: ["17,6%", "25,3%", "10,9%", "35,2%"]
+  }
+];
+
 // 8 tópicos de dados do Censo 2022 com versões Controle (sem ícones) e Experimental (com ícones)
 const DADOS_GRAFICOS = [
   {
@@ -599,6 +689,139 @@ function prepararTelaAvaliacaoPreferido(letraEscolhida) {
 }
 
 // ================================
+// GERAÇÃO E CRONÔMETRO DO MINI-VLAT (12 TELAS, 25s CADA)
+// ================================
+let minivlatTimerId = null;
+let minivlatItemAtual = null;
+
+function pararTimerMiniVLAT() {
+  if (minivlatTimerId !== null) {
+    clearInterval(minivlatTimerId);
+    minivlatTimerId = null;
+  }
+}
+
+function iniciarTimerMiniVLAT(numItem) {
+  pararTimerMiniVLAT();
+  minivlatItemAtual = numItem;
+  let restante = MINIVLAT_TEMPO_LIMITE_SEG;
+
+  const badge = document.getElementById(`minivlat-timer-${numItem}`);
+  if (badge) {
+    badge.textContent = `Tempo: ${restante}s`;
+    badge.classList.remove("urgente");
+  }
+
+  minivlatTimerId = setInterval(() => {
+    restante--;
+    if (badge) {
+      badge.textContent = `Tempo: ${Math.max(0, restante)}s`;
+      if (restante <= 5) {
+        badge.classList.add("urgente");
+      }
+    }
+    if (restante <= 0) {
+      pararTimerMiniVLAT();
+      const overlay = document.getElementById("minivlat-timeout-overlay");
+      if (overlay) {
+        overlay.hidden = false;
+        const okBtn = document.getElementById("btn-minivlat-timeout-ok");
+        if (okBtn) okBtn.focus();
+      } else {
+        avancarMiniVLAT(numItem, true);
+      }
+    }
+  }, 1000);
+}
+
+function avancarMiniVLAT(numItem, porTimeout) {
+  pararTimerMiniVLAT();
+  const item = MINIVLAT_ITENS[numItem - 1];
+  if (!item) return;
+
+  const resp = porTimeout ? "" : (getRadioValue(item.chave) || "");
+  respostas.vlat[item.chave] = resp;
+  respostas.tempos[`minivlat_q${numItem}_seg`] = porTimeout
+    ? MINIVLAT_TEMPO_LIMITE_SEG
+    : obterTempoTela();
+
+  if (numItem >= MINIVLAT_ITENS.length) {
+    let total = 0;
+    for (let k = 1; k <= MINIVLAT_ITENS.length; k++) {
+      total += respostas.tempos[`minivlat_q${k}_seg`] || 0;
+    }
+    respostas.tempos.minivlat_total_seg = Number(total.toFixed(2));
+  }
+  salvarLocalStorage();
+
+  if (numItem < MINIVLAT_ITENS.length) {
+    mostrarTela(`tela-minivlat-${numItem + 1}`);
+  } else {
+    mostrarTela("tela-transicao");
+  }
+}
+
+function gerarTelasMiniVLAT() {
+  const container = document.getElementById("minivlat-container");
+  if (!container) return;
+
+  let html = "";
+  MINIVLAT_ITENS.forEach((item, idx) => {
+    const num = idx + 1;
+    let opcoesHtml = "";
+    item.opcoes.forEach(op => {
+      opcoesHtml += `<label class="radio-label"><input type="radio" name="${item.chave}" value="${op}" /> ${op}</label>\n`;
+    });
+    opcoesHtml += `<label class="radio-label"><input type="radio" name="${item.chave}" value="" /> Não sei / Pular questão</label>`;
+
+    html += `
+    <section id="tela-minivlat-${num}" class="tela" aria-label="Teste Mini-VLAT ${num} de ${MINIVLAT_ITENS.length}">
+      <div class="conteudo">
+        <div class="minivlat-header-bar">
+          <h2>Parte 2 (${num}/${MINIVLAT_ITENS.length})</h2>
+          <span id="minivlat-timer-${num}" class="minivlat-timer-badge" aria-live="polite">Tempo: ${MINIVLAT_TEMPO_LIMITE_SEG}s</span>
+        </div>
+        <p class="instrucoes" style="margin-bottom: 14px;">Você tem 25 segundos para esta questão. Se não tiver certeza, pode pular e avançar.</p>
+        <form id="form-minivlat-${num}" class="form-minivlat-item" data-item="${num}">
+          <div class="pergunta-card">
+            <div class="grafico-minivlat-container">
+              <img src="${item.img}" alt="${item.alt}" class="grafico-minivlat" />
+            </div>
+            <p><strong>${num}.</strong> ${item.pergunta}</p>
+            ${opcoesHtml}
+          </div>
+          <button type="submit" class="btn-primary">Avançar</button>
+        </form>
+      </div>
+    </section>
+    `;
+  });
+
+  container.innerHTML = html;
+
+  container.querySelectorAll(".form-minivlat-item").forEach(form => {
+    form.addEventListener("submit", e => {
+      e.preventDefault();
+      const num = parseInt(form.getAttribute("data-item"), 10);
+      avancarMiniVLAT(num, false);
+    });
+  });
+
+  const btnTimeoutOk = document.getElementById("btn-minivlat-timeout-ok");
+  if (btnTimeoutOk) {
+    btnTimeoutOk.addEventListener("click", () => {
+      const overlay = document.getElementById("minivlat-timeout-overlay");
+      if (overlay) overlay.hidden = true;
+      if (minivlatItemAtual !== null) {
+        const atual = minivlatItemAtual;
+        minivlatItemAtual = null;
+        avancarMiniVLAT(atual, true);
+      }
+    });
+  }
+}
+
+// ================================
 // GERAÇÃO DINÂMICA DAS TELAS DE GRÁFICOS
 // (Tela de Compreensão com imagem + Tela de Memória sem imagem)
 // ================================
@@ -703,6 +926,14 @@ const ORDEM_TELAS = [
   "tela-minivlat-2",
   "tela-minivlat-3",
   "tela-minivlat-4",
+  "tela-minivlat-5",
+  "tela-minivlat-6",
+  "tela-minivlat-7",
+  "tela-minivlat-8",
+  "tela-minivlat-9",
+  "tela-minivlat-10",
+  "tela-minivlat-11",
+  "tela-minivlat-12",
   "tela-transicao",
   "tela-grafico1",
   "tela-memoria1",
@@ -726,6 +957,7 @@ const ORDEM_TELAS = [
 ];
 
 function mostrarTela(idTela) {
+  pararTimerMiniVLAT();
   if (idTela === "tela-numeracia") {
     reiniciarNumeraciaAdaptativa();
   }
@@ -739,6 +971,13 @@ function mostrarTela(idTela) {
   }
   tempoInicioTela = Date.now();
   window.scrollTo(0, 0);
+
+  if (idTela.startsWith("tela-minivlat-")) {
+    const numItem = parseInt(idTela.replace("tela-minivlat-", ""), 10);
+    if (Number.isFinite(numItem)) {
+      iniciarTimerMiniVLAT(numItem);
+    }
+  }
 
   // Atualizar barra de progresso
   const idx = ORDEM_TELAS.indexOf(idTela);
@@ -1163,7 +1402,8 @@ function atualizarMenuDebug() {
 // INICIALIZAÇÃO E EVENTOS GERAIS
 // ================================
 window.addEventListener('DOMContentLoaded', () => {
-  // Gerar telas dos gráficos e conectar etapa final de preferência
+  // Gerar telas do Mini-VLAT (12 telas), dos gráficos e conectar etapa final de preferência
+  gerarTelasMiniVLAT();
   gerarTelasGraficos();
   conectarEtapaPreferencia();
 
@@ -1251,60 +1491,6 @@ window.addEventListener('DOMContentLoaded', () => {
 
     salvarLocalStorage();
     mostrarTela('tela-minivlat-1');
-  });
-
-  // PARTE 2: MINI-VLAT PÁGINA 1 (Q1 a Q3)
-  document.getElementById('form-minivlat-1').addEventListener('submit', e => {
-    e.preventDefault();
-    const fd = new FormData(e.target);
-    for (let i = 1; i <= 3; i++) {
-      respostas.vlat['vlat' + i] = fd.get('vlat' + i) || '';
-    }
-    respostas.tempos.minivlat_p1_seg = obterTempoTela();
-    salvarLocalStorage();
-    mostrarTela('tela-minivlat-2');
-  });
-
-  // PARTE 2: MINI-VLAT PÁGINA 2 (Q4 a Q6)
-  document.getElementById('form-minivlat-2').addEventListener('submit', e => {
-    e.preventDefault();
-    const fd = new FormData(e.target);
-    for (let i = 4; i <= 6; i++) {
-      respostas.vlat['vlat' + i] = fd.get('vlat' + i) || '';
-    }
-    respostas.tempos.minivlat_p2_seg = obterTempoTela();
-    salvarLocalStorage();
-    mostrarTela('tela-minivlat-3');
-  });
-
-  // PARTE 2: MINI-VLAT PÁGINA 3 (Q7 a Q9)
-  document.getElementById('form-minivlat-3').addEventListener('submit', e => {
-    e.preventDefault();
-    const fd = new FormData(e.target);
-    for (let i = 7; i <= 9; i++) {
-      respostas.vlat['vlat' + i] = fd.get('vlat' + i) || '';
-    }
-    respostas.tempos.minivlat_p3_seg = obterTempoTela();
-    salvarLocalStorage();
-    mostrarTela('tela-minivlat-4');
-  });
-
-  // PARTE 2: MINI-VLAT PÁGINA 4 (Q10 a Q12)
-  document.getElementById('form-minivlat-4').addEventListener('submit', e => {
-    e.preventDefault();
-    const fd = new FormData(e.target);
-    for (let i = 10; i <= 12; i++) {
-      respostas.vlat['vlat' + i] = fd.get('vlat' + i) || '';
-    }
-    respostas.tempos.minivlat_p4_seg = obterTempoTela();
-    respostas.tempos.minivlat_total_seg = Number((
-      (respostas.tempos.minivlat_p1_seg || 0) +
-      (respostas.tempos.minivlat_p2_seg || 0) +
-      (respostas.tempos.minivlat_p3_seg || 0) +
-      (respostas.tempos.minivlat_p4_seg || 0)
-    ).toFixed(2));
-    salvarLocalStorage();
-    mostrarTela('tela-transicao');
   });
 
   // TELA DE TRANSIÇÃO -> GRÁFICO 1

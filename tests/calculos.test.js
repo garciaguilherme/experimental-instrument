@@ -32,6 +32,8 @@ function carregarScriptExperimento() {
     localStorage: { setItem: () => {}, getItem: () => null },
     fetch: () => Promise.resolve({ json: () => Promise.resolve({}) }),
     alert: () => {},
+    setInterval: () => 1,
+    clearInterval: () => {},
     window: {
       addEventListener: () => {},
       scrollTo: () => {},
@@ -53,6 +55,7 @@ function carregarScriptExperimento() {
       GABARITO_NUMERACIA,
       GABARITO_VLAT,
       OPCOES_VLAT,
+      MINIVLAT_ITENS,
       DADOS_GRAFICOS,
       avaliarNumeraciaAdaptativa,
       proximoItemNumeracia,
@@ -189,6 +192,8 @@ test('Numeracia Adaptativa (DOM/UI): form-numeracia alterna cards e avança apó
     const sandbox = {
       console, Date, Math, Set, Number, String, Array, Object, JSON, URLSearchParams,
       setTimeout: fn => fn(),
+      setInterval: () => 1,
+      clearInterval: () => {},
       Blob: function () {}, URL: { createObjectURL: () => '', revokeObjectURL: () => {} },
       localStorage: { setItem: () => {}, getItem: () => null },
       fetch: () => Promise.resolve({ json: () => Promise.resolve({}) }),
@@ -538,17 +543,17 @@ test('Análise por tópico individual: extrai respostas de json_completo e calcu
   assert.strictEqual(t1.eng.mediaB, 2);
 });
 
-test('Consistência de gabaritos: script.js, index.html e TODOS os 12 SVGs do Mini-VLAT estão sincronizados', () => {
+test('Consistência de gabaritos: script.js (MINIVLAT_ITENS) e TODOS os 12 SVGs do Mini-VLAT estão sincronizados', () => {
   const exp = carregarScriptExperimento();
-  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
   const dirSvg = path.join(__dirname, '..', 'assets', 'minivlat');
 
-  // 1. Cada resposta do GABARITO_VLAT existe como value exato no index.html
+  // 1. Cada resposta do GABARITO_VLAT existe nas opções de MINIVLAT_ITENS
+  assert.strictEqual(exp.MINIVLAT_ITENS.length, 12);
   for (let i = 1; i <= 12; i++) {
     const k = 'vlat' + i;
     const esperado = exp.GABARITO_VLAT[k];
-    const padrao = `name="${k}" value="${esperado}"`;
-    assert.ok(html.includes(padrao), `Gabarito ${k} ("${esperado}") não encontrado em index.html`);
+    const item = exp.MINIVLAT_ITENS.find(it => it.chave === k);
+    assert.ok(item && item.opcoes.includes(esperado), `Gabarito ${k} ("${esperado}") não encontrado em MINIVLAT_ITENS`);
   }
 
   // 2. Auditoria matemática contra TODOS os 12 SVGs do Mini-VLAT

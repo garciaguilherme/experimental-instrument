@@ -759,3 +759,77 @@ h1, h2, h3 {
     grid-template-columns: 1fr;
   }
 }
+
+/* ==========================================
+   MINI-VLAT: CRONÔMETRO DE 25s E OVERLAY DE TEMPO ESGOTADO
+   ========================================== */
+.minivlat-header-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-bottom: 12px;
+}
+
+.minivlat-header-bar h2 {
+  margin-bottom: 0;
+}
+
+.minivlat-timer-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 14px;
+  border-radius: 999px;
+  background-color: #eff6ff;
+  border: 1px solid #93c5fd;
+  color: #1e3a8a;
+  font-size: 0.95rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.minivlat-timer-badge.urgente {
+  background-color: #fef2f2;
+  border-color: #ef4444;
+  color: #991b1b;
+}
+
+.minivlat-timeout-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(15, 23, 42, 0.72);
+  backdrop-filter: blur(4px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  z-index: 10001;
+}
+
+.minivlat-timeout-overlay[hidden] {
+  display: none;
+}
+
+.minivlat-timeout-box {
+  background: #ffffff;
+  color: #0f172a;
+  max-width: 420px;
+  width: 100%;
+  padding: 28px 30px;
+  border-radius: 12px;
+  border: 1px solid #cbd5e1;
+  box-shadow: 0 12px 30px rgba(0, 0, 0, 0.25);
+  text-align: center;
+}
+
+.minivlat-timeout-box h3 {
+  margin-bottom: 10px;
+  color: #991b1b;
+}
+
+.minivlat-timeout-box p {
+  margin-bottom: 18px;
+  color: #334155;
+}

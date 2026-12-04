@@ -92,9 +92,11 @@ async def test_fluxo_completo_e_bloqueios(browser):
     await page.fill('input[name="bnt_q3"]', "50")
     await page.click('#form-numeracia button[type="submit"]')
 
-    # 4. Mini-VLAT 1..4 (pulando todas)
-    for p in range(1, 5):
+    # 4. Mini-VLAT 1..12 (1 questão por tela, ordem original, pulando todas)
+    for p in range(1, 13):
         await page.wait_for_selector(f"#tela-minivlat-{p}.ativo")
+        timer_txt = await page.text_content(f"#minivlat-timer-{p}")
+        assert "25s" in (timer_txt or ""), f"Timer inicial esperado 25s na q{p}, obtido {timer_txt}"
         await page.click(f'#form-minivlat-{p} button[type="submit"]')
 
     await page.wait_for_selector("#tela-transicao.ativo")
@@ -198,11 +200,39 @@ async def _accept_dialog(dialog, dialogs):
     await dialog.accept()
 
 
+async def test_minivlat_timeout_25s(browser):
+    captured = []
+    context = await browser.new_context(accept_downloads=True)
+    await setup_route(context, captured, sheetdb_status=201)
+    page = await context.new_page()
+    await page.clock.install()
+
+    await page.goto(f"{BASE_URL}/index.html", wait_until="domcontentloaded")
+    await page.click("#btn-iniciar")
+    await page.wait_for_selector("#tela-numeracia.ativo")
+    # Responde 2 itens de numeracia adaptativa (30 -> 25 -> fim)
+    await page.locator("#form-numeracia input:not([disabled])").fill("30")
+    await page.click('#form-numeracia button[type="submit"]')
+    await page.locator("#form-numeracia input:not([disabled])").fill("25")
+    await page.click('#form-numeracia button[type="submit"]')
+
+    await page.wait_for_selector("#tela-minivlat-1.ativo")
+    # Avança 25 segundos no relógio simulado
+    await page.clock.run_for(25500)
+    await page.wait_for_selector("#minivlat-timeout-overlay:not([hidden])")
+    await page.click("#btn-minivlat-timeout-ok")
+    await page.wait_for_selector("#tela-minivlat-2.ativo")
+
+    await context.close()
+    print("[OK] Timeout de 25s no Mini-VLAT exibe overlay e avanca ao clicar OK")
+
+
 async def main():
     async with async_playwright() as p:
         browser = await p.chromium.launch()
         await test_fluxo_completo_e_bloqueios(browser)
         await test_resiliencia_sheetdb_500_e_debug(browser)
+        await test_minivlat_timeout_25s(browser)
         await browser.close()
     print("\nQA DE FLUXO: TODOS OS TESTES PASSARAM (0 FALHAS).")
 
