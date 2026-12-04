@@ -227,12 +227,108 @@ async def test_minivlat_timeout_25s(browser):
     print("[OK] Timeout de 25s no Mini-VLAT exibe overlay e avanca ao clicar OK")
 
 
+async def test_saida_bnt_e_minivlat(browser):
+    """Verifica os dados salvos (POST SheetDB + JSON baixado) para um perfil conhecido de BNT e Mini-VLAT."""
+    captured = []
+    dl_paths = []
+    context = await browser.new_context(accept_downloads=True)
+    await setup_route(context, captured, sheetdb_status=201)
+    page = await context.new_page()
+    await page.clock.install()
+
+    await page.goto(f"{BASE_URL}/index.html", wait_until="domcontentloaded")
+    await page.click("#btn-iniciar")
+
+    # 1. BNT-CAT: q1=25 (certa) -> q2b=15 (errada) -> q3=50 (certa) => Quartil 3
+    await page.wait_for_selector("#tela-numeracia.ativo")
+    for val in ("25", "15", "50"):
+        await page.locator("#form-numeracia input:not([disabled])").fill(val)
+        await page.click('#form-numeracia button[type="submit"]')
+
+    # 2. Mini-VLAT (12 telas): 6 acertos (+6), 1 erro 2-op (-1), 2 erros 4-op (-2/3), 2 pulos (0), 1 timeout (0)
+    # Esperado: acertos_vlat_brutos = 6, acertos_vlat = 4.33
+    acoes_vlat = [
+        ("vlat9", "40,51 Mbps"),   # 1: acerto
+        ("vlat10", "$0,69"),       # 2: acerto
+        ("vlat6", "Xangai"),       # 3: acerto
+        ("vlat4", "Verdadeiro"),   # 4: acerto
+        ("vlat3", "30 – 40 km"),   # 5: acerto
+        ("vlat8", "$50,54"),       # 6: acerto
+        ("vlat1", "Verdadeiro"),   # 7: erro 2-op (-1)
+        ("vlat12", ""),            # 8: pulo (0)
+        ("vlat2", "EUA"),          # 9: erro 4-op (-1/3)
+        ("vlat11", ""),            # 10: pulo (0)
+        ("vlat7", "__TIMEOUT__"),  # 11: timeout 25s (0)
+        ("vlat5", "25,3%"),        # 12: erro 4-op (-1/3)
+    ]
+    for idx, (chave, resp) in enumerate(acoes_vlat, 1):
+        await page.wait_for_selector(f"#tela-minivlat-{idx}.ativo")
+        if resp == "__TIMEOUT__":
+            await page.clock.run_for(25500)
+            await page.wait_for_selector("#minivlat-timeout-overlay:not([hidden])")
+            await page.click("#btn-minivlat-timeout-ok")
+        else:
+            await page.locator(f'#tela-minivlat-{idx} input[name="{chave}"][value="{resp}"]').check()
+            await page.click(f'#form-minivlat-{idx} button[type="submit"]')
+
+    # 3. Avança transição + 8 gráficos rapidamente
+    await page.wait_for_selector("#tela-transicao.ativo")
+    await page.click("#btn-avancar-transicao")
+    for g in range(1, 9):
+        await page.wait_for_selector(f"#tela-grafico{g}.ativo")
+        await page.locator(f'#tela-grafico{g} input[name="g{g}_comp"]').first.check()
+        await page.click(f"#btn-g{g}-comp-avancar")
+        await page.wait_for_selector(f"#tela-memoria{g}.ativo")
+        await page.locator(f'#tela-memoria{g} input[name="g{g}_mem"]').first.check()
+        await page.click(f"#btn-g{g}-mem-avancar")
+
+    await page.wait_for_selector("#tela-preferencia.ativo")
+    await page.click("#label-pref-A")
+    await page.click("#btn-pref-avancar")
+    await page.wait_for_selector("#tela-avaliacao-preferido.ativo")
+    for e in ("e1", "e2", "e3"):
+        await page.locator(f'#tela-avaliacao-preferido input[name="pref_{e}"]').nth(2).check()
+    await page.click("#btn-aval-pref-avancar")
+
+    await page.wait_for_selector("#tela-final.ativo")
+    await page.wait_for_timeout(100)
+
+    # Baixa o JSON local
+    async with page.expect_download() as dl_info:
+        await page.click("#btn-final-ok")
+    dl = await dl_info.value
+    tmp_json = Path(await dl.path())
+    data_json = json.loads(tmp_json.read_text(encoding="utf-8"))
+
+    # Confere POST do SheetDB
+    posts = [r for r in captured if r["method"] == "POST"]
+    assert len(posts) == 1, f"Esperado 1 POST, obtido {len(posts)}"
+    row = posts[0]["body"]["data"][0]
+
+    assert row["acertos_numeracia"] == 4, f"Planilha acertos_numeracia={row['acertos_numeracia']} (esperado 4)"
+    assert row["acertos_vlat"] == 4.33, f"Planilha acertos_vlat={row['acertos_vlat']} (esperado 4.33)"
+
+    # Confere JSON completo
+    resumo = data_json["resumo_desempenho"]
+    assert resumo["acertos_numeracia"] == 4
+    assert resumo["acertos_vlat_brutos"] == 6
+    assert resumo["acertos_vlat"] == 4.33
+    assert data_json["respostas"]["numeracia"]["quartil"] == 4
+    assert data_json["respostas"]["numeracia"]["caminho"] == ["q1", "q2b", "q3"]
+    assert data_json["respostas"]["vlat"]["vlat7"] == ""
+    assert data_json["respostas"]["tempos"]["minivlat_q11_seg"] == 25
+
+    await context.close()
+    print("[OK] Saida BNT (Quartil 4) e Mini-VLAT (6 brutos, 4.33 corrigido, timeout 25s) 100% conferida")
+
+
 async def main():
     async with async_playwright() as p:
         browser = await p.chromium.launch()
         await test_fluxo_completo_e_bloqueios(browser)
         await test_resiliencia_sheetdb_500_e_debug(browser)
         await test_minivlat_timeout_25s(browser)
+        await test_saida_bnt_e_minivlat(browser)
         await browser.close()
     print("\nQA DE FLUXO: TODOS OS TESTES PASSARAM (0 FALHAS).")
 
