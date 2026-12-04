@@ -637,7 +637,8 @@
       .map(r => {
         if (r.acertos_numeracia === null || r.acertos_vlat === null) return null;
         const bntNorm = Math.max(0, Math.min(1, (r.acertos_numeracia - 1) / 3));
-        const indice = 0.5 * bntNorm + 0.5 * (r.acertos_vlat / 12);
+        const vlatNorm = Math.max(0, Math.min(1, r.acertos_vlat / 12));
+        const indice = 0.5 * bntNorm + 0.5 * vlatNorm;
         return { reg: r, indice };
       })
       .filter(Boolean);

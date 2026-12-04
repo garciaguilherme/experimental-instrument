@@ -105,6 +105,8 @@ function carregarInstrumentoIsolado() {
   const sandbox = {
     console, Date, Math, Set, Number, String, Array, Object, JSON, URLSearchParams,
     setTimeout: fn => fn(),
+    setInterval: () => 1,
+    clearInterval: () => {},
     Blob: function () {}, URL: { createObjectURL: () => '', revokeObjectURL: () => {} },
     localStorage: { setItem: () => {}, getItem: () => null },
     fetch: () => Promise.resolve({ json: () => Promise.resolve({}) }),
@@ -166,6 +168,8 @@ function simularFluxoDomInterativo(fnFornecerResposta) {
   const sandbox = {
     console, Date, Math, Set, Number, String, Array, Object, JSON, URLSearchParams,
     setTimeout: fn => fn(),
+    setInterval: () => 1,
+    clearInterval: () => {},
     Blob: function () {}, URL: { createObjectURL: () => '', revokeObjectURL: () => {} },
     localStorage: { setItem: () => {}, getItem: () => null },
     fetch: () => Promise.resolve({ json: () => Promise.resolve({}) }),

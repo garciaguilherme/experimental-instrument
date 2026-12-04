@@ -88,37 +88,47 @@ function avaliarNumeraciaAdaptativa(numObj) {
   const vQ2b = temChavesAdaptativas ? n.q2b : n.num3;
   const vQ3 = temChavesAdaptativas ? n.q3 : n.num4;
 
-  const temAlgumaResposta = [vQ1, vQ2a, vQ2b, vQ3].some(
-    v => v !== undefined && v !== null && String(v).trim() !== ''
-  );
-  if (!temAlgumaResposta) {
-    return { quartil: 1, caminho: [], acertosNoCaminho: 0, respondidas: 0 };
+  const temValor = v => v !== undefined && v !== null && String(v).trim() !== '';
+  if (!temValor(vQ1)) {
+    return { quartil: null, incompleto: true, caminho: [], acertosNoCaminho: 0, respondidas: 0 };
   }
 
   const c1 = itemNumeraciaCorreto('q1', vQ1);
   if (!c1) {
+    if (!temValor(vQ2a)) {
+      return { quartil: null, incompleto: true, caminho: ['q1'], acertosNoCaminho: 0, respondidas: 1 };
+    }
     const c2a = itemNumeraciaCorreto('q2a', vQ2a);
     return {
       quartil: c2a ? 2 : 1,
+      incompleto: false,
       caminho: ['q1', 'q2a'],
       acertosNoCaminho: c2a ? 1 : 0,
       respondidas: 2
     };
   }
 
+  if (!temValor(vQ2b)) {
+    return { quartil: null, incompleto: true, caminho: ['q1'], acertosNoCaminho: 1, respondidas: 1 };
+  }
   const c2b = itemNumeraciaCorreto('q2b', vQ2b);
   if (c2b) {
     return {
       quartil: 4,
+      incompleto: false,
       caminho: ['q1', 'q2b'],
       acertosNoCaminho: 2,
       respondidas: 2
     };
   }
 
+  if (!temValor(vQ3)) {
+    return { quartil: null, incompleto: true, caminho: ['q1', 'q2b'], acertosNoCaminho: 1, respondidas: 2 };
+  }
   const c3 = itemNumeraciaCorreto('q3', vQ3);
   return {
     quartil: c3 ? 4 : 3,
+    incompleto: false,
     caminho: ['q1', 'q2b', 'q3'],
     acertosNoCaminho: c3 ? 2 : 1,
     respondidas: 3
@@ -165,37 +175,47 @@ function avaliarNumeraciaAdaptativa(numObj) {
   const vQ2b = temChavesAdaptativas ? n.q2b : n.num3;
   const vQ3 = temChavesAdaptativas ? n.q3 : n.num4;
 
-  const temAlgumaResposta = [vQ1, vQ2a, vQ2b, vQ3].some(
-    v => v !== undefined && v !== null && String(v).trim() !== ''
-  );
-  if (!temAlgumaResposta) {
-    return { quartil: 1, caminho: [], acertosNoCaminho: 0, respondidas: 0 };
+  const temValor = v => v !== undefined && v !== null && String(v).trim() !== '';
+  if (!temValor(vQ1)) {
+    return { quartil: null, incompleto: true, caminho: [], acertosNoCaminho: 0, respondidas: 0 };
   }
 
   const c1 = itemNumeraciaCorreto('q1', vQ1);
   if (!c1) {
+    if (!temValor(vQ2a)) {
+      return { quartil: null, incompleto: true, caminho: ['q1'], acertosNoCaminho: 0, respondidas: 1 };
+    }
     const c2a = itemNumeraciaCorreto('q2a', vQ2a);
     return {
       quartil: c2a ? 2 : 1,
+      incompleto: false,
       caminho: ['q1', 'q2a'],
       acertosNoCaminho: c2a ? 1 : 0,
       respondidas: 2
     };
   }
 
+  if (!temValor(vQ2b)) {
+    return { quartil: null, incompleto: true, caminho: ['q1'], acertosNoCaminho: 1, respondidas: 1 };
+  }
   const c2b = itemNumeraciaCorreto('q2b', vQ2b);
   if (c2b) {
     return {
       quartil: 4,
+      incompleto: false,
       caminho: ['q1', 'q2b'],
       acertosNoCaminho: 2,
       respondidas: 2
     };
   }
 
+  if (!temValor(vQ3)) {
+    return { quartil: null, incompleto: true, caminho: ['q1', 'q2b'], acertosNoCaminho: 1, respondidas: 2 };
+  }
   const c3 = itemNumeraciaCorreto('q3', vQ3);
   return {
     quartil: c3 ? 4 : 3,
+    incompleto: false,
     caminho: ['q1', 'q2b', 'q3'],
     acertosNoCaminho: c3 ? 2 : 1,
     respondidas: 3
@@ -704,21 +724,14 @@ function pararTimerMiniVLAT() {
 function iniciarTimerMiniVLAT(numItem) {
   pararTimerMiniVLAT();
   minivlatItemAtual = numItem;
-  let restante = MINIVLAT_TEMPO_LIMITE_SEG;
+  const deadline = Date.now() + MINIVLAT_TEMPO_LIMITE_SEG * 1000;
 
   const badge = document.getElementById(`minivlat-timer-${numItem}`);
-  if (badge) {
-    badge.textContent = `Tempo: ${restante}s`;
-    badge.classList.remove("urgente");
-  }
-
-  minivlatTimerId = setInterval(() => {
-    restante--;
+  const atualizar = () => {
+    const restante = Math.max(0, Math.ceil((deadline - Date.now()) / 1000));
     if (badge) {
-      badge.textContent = `Tempo: ${Math.max(0, restante)}s`;
-      if (restante <= 5) {
-        badge.classList.add("urgente");
-      }
+      badge.textContent = `Tempo: ${restante}s`;
+      badge.classList.toggle("urgente", restante <= 5);
     }
     if (restante <= 0) {
       pararTimerMiniVLAT();
@@ -731,7 +744,10 @@ function iniciarTimerMiniVLAT(numItem) {
         avancarMiniVLAT(numItem, true);
       }
     }
-  }, 1000);
+  };
+
+  atualizar();
+  minivlatTimerId = setInterval(atualizar, 250);
 }
 
 function avancarMiniVLAT(numItem, porTimeout) {
@@ -1129,6 +1145,7 @@ function montarExportacao() {
   const estatisticas = calcularEstatisticas();
 
   const dataExport = {
+    schema_version: "2.1",
     id_participante: participanteId,
     instituicao: instituicao,
     timestamp: new Date().toISOString(),
